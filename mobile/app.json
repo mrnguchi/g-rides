@@ -26,6 +26,7 @@
       "favicon": "./assets/images/splash-icon.png"
     },
     "plugins": [
+      "./plugins/withWorkManagerKeepRules",
       [
         "expo-splash-screen",
         {

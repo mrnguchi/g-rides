@@ -1,0 +1,112 @@
+{
+  "name": "g-rides-backend",
+  "version": "0.1.0",
+  "private": true,
+  "description": "G-Rides modular API",
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "scripts": {
+    "dev": "npm run start:dev",
+    "build": "nest build",
+    "start": "nest start",
+    "start:dev": "nest start --watch",
+    "start:prod": "node dist/main.js",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src test",
+    "format": "prettier --write src test *.json *.mjs README.md .env.example",
+    "format:check": "prettier --check src test *.json *.mjs README.md",
+    "test": "jest --runInBand",
+    "test:watch": "jest --watch",
+    "prisma:generate": "prisma generate",
+    "prisma:validate": "prisma validate",
+    "db:pull": "prisma db pull",
+    "db:migrate": "prisma migrate deploy",
+    "db:status": "prisma migrate status",
+    "db:check-auth-schema": "node scripts/check-auth-schema.cjs",
+    "auth:setup": "node scripts/setup-auth-env.cjs",
+    "test:auth:integration": "npm run build && node scripts/check-auth-flow.cjs",
+    "test:profile:integration": "npm run build && node scripts/check-profile-flow.cjs",
+    "test:licence:integration": "npm run build && node scripts/check-licence-flow.cjs",
+    "test:licence:storage": "npm run build && node scripts/check-licence-storage.cjs",
+    "test:security:integration": "npm run build && node scripts/check-security-flow.cjs",
+    "test:payments:integration": "npm run build && node scripts/check-payment-flow.cjs",
+    "test:rentals:integration": "npm run build && node scripts/check-rental-flow.cjs",
+    "campay:verify-auth": "node scripts/verify-campay-auth.cjs",
+    "prebuild": "npm run prisma:generate",
+    "prestart:dev": "npm run prisma:generate",
+    "prestart": "npm run prisma:generate",
+    "pretypecheck": "npm run prisma:generate",
+    "pretest": "npm run prisma:generate",
+    "db:check": "npm run build && node scripts/check-database.cjs"
+  },
+  "dependencies": {
+    "@nestjs/common": "^11.1.0",
+    "@nestjs/config": "^4.0.0",
+    "@nestjs/core": "^11.1.0",
+    "@nestjs/jwt": "^11.0.2",
+    "@nestjs/platform-express": "^11.1.0",
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "argon2": "^0.45.1",
+    "class-transformer": "^0.5.1",
+    "class-validator": "^0.14.2",
+    "cloudinary": "^2.11.0",
+    "dotenv": "18.0.8",
+    "helmet": "^8.1.0",
+    "libphonenumber-js": "^1.13.15",
+    "pdf-lib": "^1.17.1",
+    "pg": "8.23.1",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2",
+    "sharp": "^0.35.5"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@nestjs/cli": "^11.0.0",
+    "@nestjs/testing": "^11.1.0",
+    "@types/express": "^5.0.0",
+    "@types/jest": "^30.0.0",
+    "@types/node": "^24.0.0",
+    "@types/pg": "8.23.1",
+    "@types/supertest": "^6.0.3",
+    "eslint": "^10.12.0",
+    "eslint-config-prettier": "^10.0.0",
+    "jest": "^30.5.2",
+    "prettier": "^3.5.0",
+    "prisma": "7.10.1",
+    "supertest": "^7.1.0",
+    "ts-jest": "^29.2.0",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.0.0"
+  },
+  "jest": {
+    "testEnvironment": "node",
+    "roots": [
+      "<rootDir>/src",
+      "<rootDir>/test"
+    ],
+    "testRegex": ".*\\.spec\\.ts$",
+    "transform": {
+      "^.+\\.ts$": [
+        "ts-jest",
+        {
+          "tsconfig": "tsconfig.json"
+        }
+      ]
+    },
+    "clearMocks": true,
+    "restoreMocks": true,
+    "coverageDirectory": "coverage",
+    "collectCoverageFrom": [
+      "src/**/*.ts",
+      "!src/main.ts",
+      "!src/**/*.module.ts",
+      "!src/**/*.spec.ts",
+      "!src/generated/**"
+    ],
+    "setupFiles": [
+      "<rootDir>/test/setup.ts"
+    ]
+  }
+}

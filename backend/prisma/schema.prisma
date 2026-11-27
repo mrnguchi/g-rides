@@ -1,0 +1,490 @@
+generator client {
+  provider        = "prisma-client"
+  output          = "../src/generated/prisma"
+  previewFeatures = ["partialIndexes"]
+  moduleFormat    = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model auth_identities {
+  id               String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id          String            @db.Uuid
+  provider         identity_provider
+  provider_subject String
+  created_at       DateTime          @default(now()) @db.Timestamptz(6)
+  users            users             @relation(fields: [user_id], references: [id], onUpdate: NoAction)
+
+  @@unique([provider, provider_subject])
+  @@unique([user_id, provider])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model auth_sessions {
+  id             String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id        String           @db.Uuid
+  created_at     DateTime         @default(now()) @db.Timestamptz(6)
+  expires_at     DateTime         @db.Timestamptz(6)
+  last_seen_at   DateTime?        @db.Timestamptz(6)
+  revoked_at     DateTime?        @db.Timestamptz(6)
+  users          users            @relation(fields: [user_id], references: [id], onUpdate: NoAction)
+  push_devices   push_devices[]
+  refresh_tokens refresh_tokens[]
+
+  @@index([expires_at], map: "auth_sessions_expiry_idx")
+  @@index([user_id, revoked_at], map: "auth_sessions_user_idx")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model password_credentials {
+  user_id             String   @id @db.Uuid
+  password_hash       String
+  password_changed_at DateTime @default(now()) @db.Timestamptz(6)
+  created_at          DateTime @default(now()) @db.Timestamptz(6)
+  updated_at          DateTime @default(now()) @db.Timestamptz(6)
+  users               users    @relation(fields: [user_id], references: [id], onUpdate: NoAction)
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model refresh_tokens {
+  id            String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  session_id    String        @db.Uuid
+  token_hash    String        @unique
+  created_at    DateTime      @default(now()) @db.Timestamptz(6)
+  expires_at    DateTime      @db.Timestamptz(6)
+  consumed_at   DateTime?     @db.Timestamptz(6)
+  revoked_at    DateTime?     @db.Timestamptz(6)
+  auth_sessions auth_sessions @relation(fields: [session_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([expires_at], map: "refresh_tokens_expiry_idx")
+  @@index([session_id], map: "refresh_tokens_session_idx")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model user_roles {
+  user_id    String      @db.Uuid
+  role       user_role
+  status     role_status @default(pending)
+  granted_at DateTime?   @db.Timestamptz(6)
+  created_at DateTime    @default(now()) @db.Timestamptz(6)
+  updated_at DateTime    @default(now()) @db.Timestamptz(6)
+  users      users       @relation(fields: [user_id], references: [id], onUpdate: NoAction)
+
+  @@id([user_id, role])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model users {
+  rental_messages rental_messages[]
+  owner_vehicles                                             owner_vehicles[]
+  id                                                         String                    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  full_name                                                  String
+  email                                                      String?                    @unique
+  phone                                                      String?                    @unique
+  email_verified_at                                          DateTime?                 @db.Timestamptz(6)
+  phone_verified_at                                          DateTime?                 @db.Timestamptz(6)
+  status                                                     account_status            @default(pending_verification)
+  registration_expires_at                                    DateTime?                 @default(dbgenerated("(CURRENT_TIMESTAMP + '24:00:00'::interval)")) @db.Timestamptz(6)
+  last_login_at                                              DateTime?                 @db.Timestamptz(6)
+  created_at                                                 DateTime                  @default(now()) @db.Timestamptz(6)
+  updated_at                                                 DateTime                  @default(now()) @db.Timestamptz(6)
+  app_notifications                                          app_notifications[]
+  auth_identities                                            auth_identities[]
+  auth_sessions                                              auth_sessions[]
+  licence_reviewers                                          licence_reviewers?
+  licence_submissions_licence_submissions_reviewed_byTousers licence_submissions[]     @relation("licence_submissions_reviewed_byTousers")
+  licence_submissions_licence_submissions_user_idTousers     licence_submissions?      @relation("licence_submissions_user_idTousers")
+  owner_profiles                                             owner_profiles?
+  password_credentials                                       password_credentials?
+  payment_obligations                                        payment_obligations[]
+  push_devices                                               push_devices[]
+  rental_listings                                            rental_listings[]
+  rental_requests_rental_requests_owner_idTousers            rental_requests[]         @relation("rental_requests_owner_idTousers")
+  rental_requests_rental_requests_renter_idTousers           rental_requests[]         @relation("rental_requests_renter_idTousers")
+  user_profiles                                              user_profiles?
+  user_roles                                                 user_roles[]
+  verification_challenges                                    verification_challenges[]
+
+  @@index([status, registration_expires_at], map: "users_pending_expiry_idx")
+}
+
+model owner_vehicles {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  owner_id        String   @db.Uuid
+  idempotency_key String   @db.Uuid
+  request_hash    String
+  registration    String
+  details         Json
+  status          String   @default("uploading")
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+  submitted_at    DateTime? @db.Timestamptz(6)
+  updated_at      DateTime @default(now()) @db.Timestamptz(6)
+  users           users @relation(fields: [owner_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  files           owner_vehicle_files[]
+  @@unique([owner_id, idempotency_key])
+  @@unique([owner_id, registration])
+  @@index([owner_id, created_at(sort: Desc)], map: "owner_vehicles_owner_created")
+}
+
+model owner_vehicle_files {
+  id           String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  vehicle_id   String @db.Uuid
+  slot         String
+  content_hash String
+  public_id    String @unique
+  mime_type    String
+  size_bytes   Int
+  created_at   DateTime @default(now()) @db.Timestamptz(6)
+  vehicle      owner_vehicles @relation(fields: [vehicle_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  @@unique([vehicle_id, slot])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model verification_challenges {
+  id             String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id        String               @db.Uuid
+  channel        verification_channel
+  purpose        verification_purpose
+  destination    String
+  code_digest    String
+  digest_key_id  String
+  attempt_count  Int                  @default(0)
+  max_attempts   Int                  @default(5)
+  created_at     DateTime             @default(now()) @db.Timestamptz(6)
+  expires_at     DateTime             @db.Timestamptz(6)
+  sent_at        DateTime?            @db.Timestamptz(6)
+  consumed_at    DateTime?            @db.Timestamptz(6)
+  invalidated_at DateTime?            @db.Timestamptz(6)
+  users          users                @relation(fields: [user_id], references: [id], onUpdate: NoAction)
+
+  @@index([destination, purpose, created_at], map: "verification_challenges_destination_idx")
+  @@index([expires_at], map: "verification_challenges_expiry_idx")
+  @@index([user_id, purpose, channel, created_at], map: "verification_challenges_user_idx")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model auth_rate_limits {
+  key_hash          String   @id
+  window_started_at DateTime @db.Timestamptz(6)
+  attempts          Int
+  expires_at        DateTime @db.Timestamptz(6)
+
+  @@index([expires_at], map: "auth_rate_limits_expiry_idx")
+}
+
+model media_cleanup_jobs {
+  public_id  String   @id
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+}
+
+model owner_profiles {
+  user_id      String   @id @db.Uuid
+  display_name String   @default("") @db.VarChar(100)
+  city         String   @default("") @db.VarChar(100)
+  introduction String   @default("") @db.VarChar(400)
+  updated_at   DateTime @default(now()) @db.Timestamptz(6)
+  users        users    @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model user_profiles {
+  user_id         String   @id @db.Uuid
+  photo_url       String?
+  photo_public_id String?
+  language        String   @default("en")
+  notifications   Json     @default("{}")
+  updated_at      DateTime @default(now()) @db.Timestamptz(6)
+  users           users    @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model licence_files {
+  id                  String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  submission_id       String              @db.Uuid
+  side                String
+  public_id           String              @unique
+  mime_type           String
+  byte_size           Int
+  licence_submissions licence_submissions @relation(fields: [submission_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([submission_id, side])
+}
+
+model licence_reviewers {
+  user_id    String   @id @db.Uuid
+  granted_at DateTime @default(now()) @db.Timestamptz(6)
+  users      users    @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model licence_submissions {
+  id                                           String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id                                      String          @unique(map: "licence_submissions_pending_idx", where: raw("(status = 'under_review'::text)")) @db.Uuid
+  status                                       String          @default("under_review")
+  submitted_at                                 DateTime        @default(now()) @db.Timestamptz(6)
+  reviewed_at                                  DateTime?       @db.Timestamptz(6)
+  reviewed_by                                  String?         @db.Uuid
+  rejection_reason                             String?
+  expires_on                                   DateTime?       @db.Date
+  licence_files                                licence_files[]
+  users_licence_submissions_reviewed_byTousers users?          @relation("licence_submissions_reviewed_byTousers", fields: [reviewed_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  users_licence_submissions_user_idTousers     users           @relation("licence_submissions_user_idTousers", fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([status, submitted_at], map: "licence_submissions_queue_idx")
+  @@index([user_id, submitted_at(sort: Desc)], map: "licence_submissions_user_idx")
+}
+
+model licence_upload_cleanup {
+  public_id  String   @id
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model payment_attempts {
+  id                  String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  obligation_id       String              @unique(map: "payment_one_active", where: raw("(state = ANY (ARRAY['submitting'::text, 'pending'::text, 'unknown'::text, 'review'::text]))")) @db.Uuid
+  idempotency_key     String              @db.Uuid
+  phone               String
+  method              String
+  state               String              @default("submitting")
+  provider_reference  String?             @unique
+  ussd_code           String?
+  error_code          String?
+  poll_count          Int                 @default(0)
+  next_poll_at        DateTime?           @default(now()) @db.Timestamptz(6)
+  lease_until         DateTime?           @db.Timestamptz(6)
+  created_at          DateTime            @default(now()) @db.Timestamptz(6)
+  updated_at          DateTime            @default(now()) @db.Timestamptz(6)
+  payment_obligations payment_obligations @relation(fields: [obligation_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  payment_events      payment_events[]
+
+  @@unique([obligation_id, idempotency_key])
+  @@index([next_poll_at], map: "payment_poll_due", where: raw("(next_poll_at IS NOT NULL)"))
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model payment_events {
+  id               String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  attempt_id       String           @db.Uuid
+  provider_status  String
+  source           String
+  created_at       DateTime         @default(now()) @db.Timestamptz(6)
+  payment_attempts payment_attempts @relation(fields: [attempt_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([attempt_id, provider_status])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model payment_obligations {
+  id                String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  booking_reference String            @unique
+  user_id           String            @db.Uuid
+  amount            Int
+  currency          String            @default("XAF")
+  state             String            @default("due")
+  created_at        DateTime          @default(now()) @db.Timestamptz(6)
+  paid_at           DateTime?         @db.Timestamptz(6)
+  rental_request_id String?           @unique @db.Uuid
+  expires_at        DateTime?         @db.Timestamptz(6)
+  payment_attempts  payment_attempts?
+  rental_requests   rental_requests?  @relation(fields: [rental_request_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  users             users             @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model app_notifications {
+  id                  String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  recipient_id        String               @db.Uuid
+  event_key           String
+  kind                String
+  title               String
+  body                String
+  resource_id         String               @db.Uuid
+  workspace           String
+  read_at             DateTime?            @db.Timestamptz(6)
+  created_at          DateTime             @default(now()) @db.Timestamptz(6)
+  users               users                @relation(fields: [recipient_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  rental_requests     rental_requests      @relation(fields: [resource_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  notification_outbox notification_outbox?
+  push_deliveries     push_deliveries[]
+
+  @@unique([recipient_id, event_key])
+  @@index([recipient_id, created_at(sort: Desc)], map: "notification_inbox")
+}
+
+model notification_outbox {
+  notification_id   String            @id @db.Uuid
+  expanded_at       DateTime?         @db.Timestamptz(6)
+  app_notifications app_notifications @relation(fields: [notification_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model push_deliveries {
+  id                String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  notification_id   String            @db.Uuid
+  device_id         String            @db.Uuid
+  state             String            @default("queued")
+  ticket_id         String?
+  attempts          Int               @default(0)
+  next_attempt_at   DateTime          @default(now()) @db.Timestamptz(6)
+  lease_until       DateTime?         @db.Timestamptz(6)
+  error_code        String?
+  created_at        DateTime          @default(now()) @db.Timestamptz(6)
+  push_devices      push_devices      @relation(fields: [device_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  app_notifications app_notifications @relation(fields: [notification_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([notification_id, device_id])
+  @@index([state, next_attempt_at], map: "push_due")
+}
+
+model push_devices {
+  id              String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id         String            @db.Uuid
+  session_id      String            @db.Uuid
+  token           String            @unique
+  enabled         Boolean           @default(true)
+  updated_at      DateTime          @default(now()) @db.Timestamptz(6)
+  push_deliveries push_deliveries[]
+  auth_sessions   auth_sessions     @relation(fields: [session_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  users           users             @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model rental_listings {
+  catalog_model_id    String?
+  model_year          Int?
+  id                  String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  owner_id            String            @db.Uuid
+  title               String
+  daily_rate          Int
+  deposit             Int
+  delivery_fee        Int?
+  chauffeur_daily_fee Int?
+  pickup_address      String
+  latitude            Float
+  longitude           Float
+  specs               Json              @default("{}")
+  image_url           String?
+  status              String            @default("draft")
+  version             Int               @default(1)
+  created_at          DateTime          @default(now()) @db.Timestamptz(6)
+  updated_at          DateTime          @default(now()) @db.Timestamptz(6)
+  users               users             @relation(fields: [owner_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  rental_requests     rental_requests[]
+
+  @@index([owner_id, created_at(sort: Desc)], map: "rental_listing_owner")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This table contains exclusion constraints and requires additional setup for migrations. Visit https://pris.ly/d/exclusion-constraints for more info.
+model rental_messages {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  rental_id String @db.Uuid
+  sender_id String @db.Uuid
+  client_id String @db.Uuid
+  body String
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  rental_requests rental_requests @relation(fields: [rental_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  users users @relation(fields: [sender_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  @@unique([rental_id, sender_id, client_id])
+  @@index([rental_id, created_at, id], map: "rental_messages_history")
+}
+
+model rental_requests {
+  rental_messages rental_messages[]
+  reservation_released Boolean @default(false)
+  rental_handovers                       rental_handovers?
+  id                                     String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  listing_id                             String               @db.Uuid
+  owner_id                               String               @db.Uuid
+  renter_id                              String               @db.Uuid
+  idempotency_key                        String               @db.Uuid
+  request_hash                           String
+  starts_at                              DateTime             @db.Timestamptz(6)
+  ends_at                                DateTime             @db.Timestamptz(6)
+  days                                   Int
+  driving_option                         String
+  fulfillment                            String
+  handover_address                       String
+  latitude                               Float
+  longitude                              Float
+  message                                String               @default("")
+  listing_snapshot                       Json
+  daily_rate                             Int
+  rental_amount                          Int
+  deposit                                Int
+  chauffeur_amount                       Int
+  delivery_amount                        Int
+  total                                  Int
+  status                                 String               @default("requested")
+  response_deadline                      DateTime             @db.Timestamptz(6)
+  payment_deadline                       DateTime?            @db.Timestamptz(6)
+  decision_at                            DateTime?            @db.Timestamptz(6)
+  created_at                             DateTime             @default(now()) @db.Timestamptz(6)
+  updated_at                             DateTime             @default(now()) @db.Timestamptz(6)
+  app_notifications                      app_notifications[]
+  payment_obligations                    payment_obligations?
+  rental_listings                        rental_listings      @relation(fields: [listing_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  users_rental_requests_owner_idTousers  users                @relation("rental_requests_owner_idTousers", fields: [owner_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  users_rental_requests_renter_idTousers users                @relation("rental_requests_renter_idTousers", fields: [renter_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([renter_id, listing_id], map: "rental_one_open_request", where: raw("(status = ANY (ARRAY['requested'::text, 'awaiting_payment'::text]))"))
+  @@unique([renter_id, idempotency_key])
+  @@index([renter_id, created_at(sort: Desc)], map: "rental_customer_activity")
+  @@index([status, response_deadline, payment_deadline], map: "rental_expiry")
+  @@index([owner_id, created_at(sort: Desc)], map: "rental_owner_inbox")
+}
+
+model rental_handovers {
+  rental_id           String @id @db.Uuid
+  phase               String
+  owner_handover_at   DateTime? @db.Timestamptz(6)
+  renter_handover_at  DateTime? @db.Timestamptz(6)
+  started_at          DateTime? @db.Timestamptz(6)
+  owner_return_at     DateTime? @db.Timestamptz(6)
+  renter_return_at    DateTime? @db.Timestamptz(6)
+  completed_at        DateTime? @db.Timestamptz(6)
+  problem             String?
+  reported_at         DateTime? @db.Timestamptz(6)
+  receipt             Json?
+  rental_requests     rental_requests @relation(fields: [rental_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+enum account_status {
+  pending_verification
+  active
+  suspended
+  closed
+}
+
+enum identity_provider {
+  google
+  apple
+  facebook
+}
+
+enum role_status {
+  pending
+  active
+  suspended
+}
+
+enum user_role {
+  renter
+  owner
+  driver
+}
+
+enum verification_channel {
+  email
+  phone
+}
+
+enum verification_purpose {
+  signup
+  verify_contact
+  password_reset
+}

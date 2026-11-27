@@ -67,10 +67,6 @@ function workspaceRoles(user: AuthUser | null | undefined): UserRole[] {
   const roles = user?.roles
     .filter(membership => membership.status === 'active')
     .map(membership => membership.role) ?? [];
-  // Development UI review only; this does not grant server-side roles.
-  if (__DEV__ && user) {
-    return Array.from(new Set<UserRole>([...roles, 'renter', 'owner']));
-  }
   return roles;
 }
 

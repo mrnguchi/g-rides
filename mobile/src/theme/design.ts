@@ -1,3 +1,4 @@
+import { androidShadow } from './androidShadow';
 export const spacing = {
   xxs: 4,
   xs: 8,
@@ -47,14 +48,14 @@ export const shadows = {
     shadowOffset: { width: 0, height: 5 },
     shadowOpacity: 0.055,
     shadowRadius: 14,
-    elevation: 3,
+    ...androidShadow(3),
   },
   floating: {
     shadowColor: '#0F172A',
     shadowOffset: { width: 0, height: 9 },
     shadowOpacity: 0.12,
     shadowRadius: 20,
-    elevation: 9,
+    ...androidShadow(9),
   },
 } as const;
 

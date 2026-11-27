@@ -1,0 +1,222 @@
+[
+  {
+    "model": "corolla",
+    "year": 2004,
+    "page": "https://carimage.dev/cars/toyota/corolla/2004",
+    "url": "https://carimage.dev/images/previews/toyota/corolla/2004/silver/front-3-4-600.webp",
+    "file": "mobile\\assets\\images\\cars\\toyota\\corolla\\toyota--corolla--2004--source.webp",
+    "status": "downloaded-source",
+    "processedPath": "toyota/corolla/toyota--corolla--2004.png",
+    "shadow": "soft elliptical ground shadow",
+    "orientation": "source front-three-quarter"
+  },
+  {
+    "model": "corolla",
+    "year": 2010,
+    "page": "https://carimage.dev/cars/toyota/corolla/2010",
+    "url": "https://carimage.dev/images/previews/toyota/corolla/2010/silver/front-3-4-600.webp",
+    "file": "mobile\\assets\\images\\cars\\toyota\\corolla\\toyota--corolla--2010--source.webp",
+    "status": "downloaded-source",
+    "processedPath": "toyota/corolla/toyota--corolla--2010.png",
+    "shadow": "soft elliptical ground shadow",
+    "orientation": "source front-three-quarter"
+  },
+  {
+    "model": "corolla",
+    "year": 2015,
+    "page": "https://carimage.dev/cars/toyota/corolla/2015",
+    "url": "https://carimage.dev/images/previews/toyota/corolla/2015/silver/front-3-4-600.webp",
+    "file": "mobile\\assets\\images\\cars\\toyota\\corolla\\toyota--corolla--2015--source.webp",
+    "status": "downloaded-source",
+    "processedPath": "toyota/corolla/toyota--corolla--2015.png",
+    "shadow": "soft elliptical ground shadow",
+    "orientation": "source front-three-quarter"
+  },
+  {
+    "model": "camry",
+    "year": 2012,
+    "page": "https://carimage.dev/cars/toyota/camry/2012",
+    "url": "https://carimage.dev/images/previews/toyota/camry/2012/silver/front-3-4-600.webp",
+    "file": "mobile\\assets\\images\\cars\\toyota\\camry\\toyota--camry--2012--source.webp",
+    "status": "downloaded-source",
+    "processedPath": "toyota/camry/toyota--camry--2012.png",
+    "shadow": "soft elliptical ground shadow",
+    "orientation": "source front-three-quarter"
+  },
+  {
+    "model": "camry",
+    "year": 2018,
+    "page": "https://carimage.dev/cars/toyota/camry/2018",
+    "url": "https://carimage.dev/images/previews/toyota/camry/2018/silver/front-3-4-600.webp",
+    "file": "mobile\\assets\\images\\cars\\toyota\\camry\\toyota--camry--2018--source.webp",
+    "status": "downloaded-source",
+    "processedPath": "toyota/camry/toyota--camry--2018.png",
+    "shadow": "soft elliptical ground shadow",
+    "orientation": "source front-three-quarter"
+  },
+  {
+    "model": "rav4",
+    "year": 2004,
+    "page": "https://carimage.dev/cars/toyota/rav4/2004",
+    "url": "https://carimage.dev/images/previews/toyota/rav4/2004/silver/front-3-4-600.webp",
+    "file": "mobile\\assets\\images\\cars\\toyota\\rav4\\toyota--rav4--2004--source.webp",
+    "status": "downloaded-source",
+    "processedPath": "toyota/rav4/toyota--rav4--2004.png",
+    "shadow": "soft elliptical ground shadow",
+    "orientation": "source front-three-quarter"
+  },
+  {
+    "model": "rav4",
+    "year": 2010,
+    "page": "https://carimage.dev/cars/toyota/rav4/2010",
+    "url": "https://carimage.dev/images/previews/toyota/rav4/2010/silver/front-3-4-600.webp",
+    "file": "mobile\\assets\\images\\cars\\toyota\\rav4\\toyota--rav4--2010--source.webp",
+    "status": "downloaded-source",
+    "processedPath": "toyota/rav4/toyota--rav4--2010.png",
+    "shadow": "soft elliptical ground shadow",
+    "orientation": "source front-three-quarter"
+  },
+  {
+    "model": "rav4",
+    "year": 2015,
+    "page": "https://carimage.dev/cars/toyota/rav4/2015",
+    "url": "https://carimage.dev/images/previews/toyota/rav4/2015/silver/front-3-4-600.webp",
+    "file": "mobile\\assets\\images\\cars\\toyota\\rav4\\toyota--rav4--2015--source.webp",
+    "status": "downloaded-source",
+    "processedPath": "toyota/rav4/toyota--rav4--2015.png",
+    "shadow": "soft elliptical ground shadow",
+    "orientation": "source front-three-quarter"
+  },
+  {
+    "model": "rav4",
+    "year": 2020,
+    "page": "https://carimage.dev/cars/toyota/rav4/2020",
+    "url": "https://carimage.dev/images/previews/toyota/rav4/2020/silver/front-3-4-600.webp",
+    "file": "mobile\\assets\\images\\cars\\toyota\\rav4\\toyota--rav4--2020--source.webp",
+    "status": "downloaded-source",
+    "processedPath": "toyota/rav4/toyota--rav4--2020.png",
+    "shadow": "soft elliptical ground shadow",
+    "orientation": "source front-three-quarter"
+  },
+  {
+    "model": "yaris",
+    "year": 2006,
+    "page": "https://carimage.dev/cars/toyota/yaris/2006",
+    "url": "https://carimage.dev/images/previews/toyota/yaris/2006/silver/front-3-4-600.webp",
+    "file": "mobile\\assets\\images\\cars\\toyota\\yaris\\toyota--yaris--2006--source.webp",
+    "status": "downloaded-source",
+    "processedPath": "toyota/yaris/toyota--yaris--2006.png",
+    "shadow": "soft elliptical ground shadow",
+    "orientation": "source front-three-quarter"
+  },
+  {
+    "model": "yaris",
+    "year": 2015,
+    "page": "https://carimage.dev/cars/toyota/yaris/2015",
+    "url": "https://carimage.dev/images/previews/toyota/yaris/2015/silver/front-3-4-600.webp",
+    "file": "mobile\\assets\\images\\cars\\toyota\\yaris\\toyota--yaris--2015--source.webp",
+    "status": "downloaded-source",
+    "processedPath": "toyota/yaris/toyota--yaris--2015.png",
+    "shadow": "soft elliptical ground shadow",
+    "orientation": "source front-three-quarter"
+  },
+  {
+    "model": "highlander",
+    "year": 2012,
+    "page": "https://carimage.dev/cars/toyota/highlander/2012",
+    "url": "https://carimage.dev/images/previews/toyota/highlander/2012/silver/front-3-4-600.webp",
+    "file": "mobile\\assets\\images\\cars\\toyota\\highlander\\toyota--highlander--2012--source.webp",
+    "status": "downloaded-source",
+    "processedPath": "toyota/highlander/toyota--highlander--2012.png",
+    "shadow": "soft elliptical ground shadow",
+    "orientation": "source front-three-quarter"
+  },
+  {
+    "model": "corolla",
+    "year": 2008,
+    "page": "https://carimage.dev/cars/toyota/corolla/2008",
+    "url": "https://carimage.dev/images/previews/toyota/corolla/2008/silver/front-3-4-600.webp",
+    "file": "mobile\\assets\\images\\cars\\toyota\\corolla\\toyota--corolla--2008--source.webp",
+    "status": "downloaded-source",
+    "processedPath": "toyota/corolla/toyota--corolla--2008.png",
+    "shadow": "soft elliptical ground shadow",
+    "orientation": "source front-three-quarter"
+  },
+  {
+    "model": "corolla",
+    "year": 2018,
+    "page": "https://carimage.dev/cars/toyota/corolla/2018",
+    "url": "https://carimage.dev/images/previews/toyota/corolla/2018/silver/front-3-4-600.webp",
+    "file": "mobile\\assets\\images\\cars\\toyota\\corolla\\toyota--corolla--2018--source.webp",
+    "status": "downloaded-source",
+    "processedPath": "toyota/corolla/toyota--corolla--2018.png",
+    "shadow": "soft elliptical ground shadow",
+    "orientation": "source front-three-quarter"
+  },
+  {
+    "model": "camry",
+    "year": 2010,
+    "page": "https://carimage.dev/cars/toyota/camry/2010",
+    "url": "https://carimage.dev/images/previews/toyota/camry/2010/silver/front-3-4-600.webp",
+    "file": "mobile\\assets\\images\\cars\\toyota\\camry\\toyota--camry--2010--source.webp",
+    "status": "downloaded-source",
+    "processedPath": "toyota/camry/toyota--camry--2010.png",
+    "shadow": "soft elliptical ground shadow",
+    "orientation": "source front-three-quarter"
+  },
+  {
+    "model": "rav4",
+    "year": 2008,
+    "page": "https://carimage.dev/cars/toyota/rav4/2008",
+    "url": "https://carimage.dev/images/previews/toyota/rav4/2008/silver/front-3-4-600.webp",
+    "file": "mobile\\assets\\images\\cars\\toyota\\rav4\\toyota--rav4--2008--source.webp",
+    "status": "downloaded-source",
+    "processedPath": "toyota/rav4/toyota--rav4--2008.png",
+    "shadow": "soft elliptical ground shadow",
+    "orientation": "source front-three-quarter"
+  },
+  {
+    "model": "yaris",
+    "year": 2008,
+    "page": "https://carimage.dev/cars/toyota/yaris/2008",
+    "url": "https://carimage.dev/images/previews/toyota/yaris/2008/silver/front-3-4-600.webp",
+    "file": "mobile\\assets\\images\\cars\\toyota\\yaris\\toyota--yaris--2008--source.webp",
+    "status": "downloaded-source",
+    "processedPath": "toyota/yaris/toyota--yaris--2008.png",
+    "shadow": "soft elliptical ground shadow",
+    "orientation": "source front-three-quarter"
+  },
+  {
+    "model": "highlander",
+    "year": 2015,
+    "page": "https://carimage.dev/cars/toyota/highlander/2015",
+    "url": "https://carimage.dev/images/previews/toyota/highlander/2015/silver/front-3-4-600.webp",
+    "file": "mobile\\assets\\images\\cars\\toyota\\highlander\\toyota--highlander--2015--source.webp",
+    "status": "downloaded-source",
+    "processedPath": "toyota/highlander/toyota--highlander--2015.png",
+    "shadow": "soft elliptical ground shadow",
+    "orientation": "source front-three-quarter"
+  },
+  {
+    "model": "hilux",
+    "year": 2020,
+    "page": "https://carimage.dev/cars/toyota/hilux/2020",
+    "url": "https://carimage.dev/images/previews/toyota/hilux/2020/silver/front-3-4-600.webp",
+    "file": "mobile\\assets\\images\\cars\\toyota\\hilux\\toyota--hilux--2020--source.webp",
+    "status": "downloaded-source",
+    "processedPath": "toyota/hilux/toyota--hilux--2020.png",
+    "shadow": "soft elliptical ground shadow",
+    "orientation": "source front-three-quarter"
+  },
+  {
+    "model": "landcruiser",
+    "year": 2015,
+    "page": "https://carimage.dev/cars/toyota/landcruiser/2015",
+    "url": "https://carimage.dev/images/previews/toyota/landcruiser/2015/silver/front-3-4-600.webp",
+    "file": "mobile\\assets\\images\\cars\\toyota\\landcruiser\\toyota--landcruiser--2015--source.webp",
+    "status": "downloaded-source",
+    "processedPath": "toyota/land-cruiser/toyota--land-cruiser--2015.png",
+    "shadow": "soft elliptical ground shadow",
+    "orientation": "source front-three-quarter"
+  }
+]

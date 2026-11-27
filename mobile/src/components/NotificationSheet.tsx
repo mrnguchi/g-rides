@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { StatusBar } from 'expo-status-bar';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import {
   Image,
   Modal,
@@ -26,7 +26,8 @@ import type {
 
 type NotificationSheetProps = {
   notifications: AppNotification[];
-  onClearAll: () => void;
+  onClearAll?: () => void;
+  statusMessage?: string;
   onClose: () => void;
   onMarkAllRead: () => void;
   onNotificationPress: (notification: AppNotification) => void;
@@ -68,6 +69,7 @@ const notificationPresentation: Record<
 };
 
 export function NotificationSheet({
+  statusMessage,
   notifications,
   onClearAll,
   onClose,
@@ -75,6 +77,8 @@ export function NotificationSheet({
   onNotificationPress,
   visible,
 }: NotificationSheetProps) {
+  const [filter, setFilter] = useState<'all' | 'unread'>('all');
+  const visibleNotifications = filter === 'unread' ? notifications.filter(item=>!item.read) : notifications;
   const { height } = useWindowDimensions();
   const safeAreaInsets = useSafeAreaInsets();
   const backGestureHandlers = useScreenBackNavigation(onClose, visible);
@@ -131,7 +135,7 @@ export function NotificationSheet({
                 )}
               </View>
               <Text style={styles.subtitle}>
-                Booking updates, messages and useful reminders
+                Your bookings, messages and updates
               </Text>
             </View>
             <Pressable
@@ -148,7 +152,13 @@ export function NotificationSheet({
             </Pressable>
           </View>
 
-          {notifications.length ? (
+          {!!statusMessage && <View style={styles.statusNotice} accessibilityRole="alert">
+            <Ionicons name="information-circle-outline" size={18} color={colors.orange} />
+            <Text style={styles.statusNoticeText}>{statusMessage}</Text>
+          </View>}
+
+          <View style={styles.filterRow}>{(['all','unread'] as const).map(value=><Pressable key={value} accessibilityRole="tab" accessibilityState={{selected:filter===value}} onPress={()=>setFilter(value)} style={[styles.filterChip,filter===value&&styles.selectedFilter]}><Text style={[styles.filterText,filter===value&&styles.selectedFilterText]}>{value==='all'?'All updates':`Unread · ${unreadCount}`}</Text></Pressable>)}</View>
+          {visibleNotifications.length ? (
             <>
               <View style={styles.toolbar}>
                 <Text style={styles.toolbarLabel}>
@@ -161,9 +171,9 @@ export function NotificationSheet({
                     accessibilityRole="button"
                     hitSlop={8}
                     onPress={onMarkAllRead}
-                    style={({ pressed }) => pressed && styles.pressed}
+                    style={({ pressed }) => [styles.markAllButton, pressed && styles.pressed]}
                   >
-                    <Text style={styles.markAllText}>Mark all as read</Text>
+                    <Ionicons name="checkmark-done-outline" size={15} color={colors.primaryBrandBlue} /><Text style={styles.markAllText}>Mark all read</Text>
                   </Pressable>
                 )}
               </View>
@@ -176,7 +186,7 @@ export function NotificationSheet({
                 showsVerticalScrollIndicator={false}
                 style={styles.notificationScroller}
               >
-                {notifications.map((notification, index) => {
+                {visibleNotifications.map((notification) => {
                   const presentation =
                     notificationPresentation[notification.kind];
 
@@ -194,7 +204,7 @@ export function NotificationSheet({
                       <View
                         style={[
                           styles.notificationIcon,
-                          { backgroundColor: presentation.background },
+                          { backgroundColor: colors.white },
                         ]}
                       >
                         <Ionicons
@@ -244,7 +254,7 @@ export function NotificationSheet({
                   );
                 })}
 
-                <Pressable
+                {onClearAll && <Pressable
                   accessibilityRole="button"
                   onPress={onClearAll}
                   style={({ pressed }) => [
@@ -258,7 +268,7 @@ export function NotificationSheet({
                     size={17}
                   />
                   <Text style={styles.clearButtonText}>Clear notifications</Text>
-                </Pressable>
+                </Pressable>}
               </ScrollView>
             </>
           ) : (
@@ -280,10 +290,9 @@ export function NotificationSheet({
                   <Ionicons color={colors.white} name="checkmark" size={15} />
                 </View>
               </View>
-              <Text style={styles.emptyTitle}>You’re all caught up</Text>
+              <Text style={styles.emptyTitle}>{filter === 'unread' ? 'All caught up' : 'No updates yet'}</Text>
               <Text style={styles.emptyText}>
-                Booking updates and important G-Rides notifications will appear
-                here.
+                {filter === 'unread' ? 'You’ve read all your updates. New notifications will appear here.' : 'Booking updates and messages will appear here when there’s something new.'}
               </Text>
             </View>
           )}
@@ -299,7 +308,7 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   backdrop: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: 'rgba(15, 23, 42, 0.55)',
   },
   sheet: {
@@ -309,6 +318,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.white,
   },
   dragArea: {
+    flexShrink: 0,
     height: 27,
     alignItems: 'center',
     justifyContent: 'center',
@@ -320,7 +330,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.borderGray,
   },
   header: {
+    flexShrink: 0,
     minHeight: 73,
+    paddingTop: 4,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
@@ -337,50 +349,53 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   title: {
+    flexShrink: 1,
     color: colors.textPrimary,
     fontFamily: fonts.bold,
     fontSize: 22,
     fontWeight: '700',
   },
   unreadCountBadge: {
-    minWidth: 23,
-    height: 23,
+    minWidth: 24,
+    height: 24,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 12,
-    backgroundColor: colors.primaryBrandBlue,
-    paddingHorizontal: 6,
+    backgroundColor: colors.orange + '16',
+    paddingHorizontal: 7,
   },
   unreadCountText: {
-    color: colors.white,
+    color: colors.orange,
     fontFamily: fonts.semiBold,
     fontSize: 10,
     fontWeight: '600',
   },
   subtitle: {
+    lineHeight: 17,
     color: colors.textSecondary,
     fontFamily: fonts.regular,
     fontSize: 10.5,
     marginTop: 4,
   },
   closeButton: {
+    flexShrink: 0,
     width: 40,
     height: 40,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 20,
-    backgroundColor: colors.surfaceGray,
+    backgroundColor: colors.backgroundLight,
   },
   toolbar: {
-    height: 43,
+    flexShrink: 0,
+    minHeight: 48,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    borderTopWidth: 1,
-    borderBottomWidth: 1,
-    borderColor: '#EEF1F5',
-    backgroundColor: '#FAFBFC',
+    flexWrap: 'wrap',
+    gap: 8,
     paddingHorizontal: layout.screenGutter,
+    paddingBottom: 4,
   },
   toolbarLabel: {
     color: colors.textSecondary,
@@ -394,6 +409,30 @@ const styles = StyleSheet.create({
     fontSize: 10.5,
     fontWeight: '600',
   },
+  statusNotice: {
+    flexShrink: 0,
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 9,
+    marginHorizontal: layout.screenGutter,
+    marginBottom: 12,
+    padding: 12,
+    borderRadius: 14,
+    backgroundColor: colors.backgroundLight,
+  },
+  statusNoticeText: {
+    flex: 1,
+    fontFamily: fonts.regular,
+    fontSize: 11,
+    lineHeight: 17,
+    color: colors.textSecondary,
+  },
+  filterRow: {flexDirection:'row',gap:8,paddingHorizontal:layout.screenGutter,paddingBottom:12},
+  filterChip: {minHeight:38,paddingHorizontal:16,borderRadius:20,backgroundColor:colors.backgroundLight,alignItems:'center',justifyContent:'center'},
+  selectedFilter: {backgroundColor:colors.primaryBrandBlue},
+  filterText: {fontFamily:fonts.medium,fontSize:12,color:colors.textSecondary},
+  selectedFilterText: {color:colors.white},
+  markAllButton: {minHeight:40,paddingHorizontal:10,flexDirection:'row',alignItems:'center',gap:5,borderRadius:20},
   notificationList: {
     paddingHorizontal: layout.screenGutter,
     paddingTop: 12,
@@ -405,25 +444,22 @@ const styles = StyleSheet.create({
     minHeight: 112,
     flexDirection: 'row',
     alignItems: 'flex-start',
-    gap: 11,
-    borderWidth: 1,
-    borderColor: '#EDF0F4',
-    borderRadius: 15,
-    backgroundColor: colors.white,
-    padding: 12,
-    marginBottom: 10,
+    gap: 12,
+    borderRadius: 20,
+    backgroundColor: colors.backgroundLight,
+    padding: 16,
+    marginBottom: 12,
   },
   unreadNotificationCard: {
-    borderColor: '#EDF4FE',
-    backgroundColor: '#EDF4FE',
+    backgroundColor: '#F3F5F8',
   },
   notificationCardPressed: {
     opacity: 0.75,
     transform: [{ scale: 0.99 }],
   },
   notificationIcon: {
-    width: 43,
-    height: 43,
+    width: 38,
+    height: 38,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 13,
@@ -451,18 +487,18 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   unreadDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: colors.primaryBrandBlue,
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: colors.orange,
     marginTop: 4,
   },
   notificationMessage: {
     color: colors.textSecondary,
     fontFamily: fonts.regular,
     fontSize: 10.5,
-    lineHeight: 15,
-    marginTop: 5,
+    lineHeight: 17,
+    marginTop: 6,
   },
   notificationMetaRow: {
     minHeight: 22,
@@ -470,7 +506,7 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
     justifyContent: 'space-between',
     gap: 8,
-    marginTop: 5,
+    marginTop: 12,
   },
   notificationTime: {
     color: '#9AA2B1',
@@ -514,7 +550,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 51,
-    backgroundColor: '#EDF4FE',
+    backgroundColor: colors.backgroundLight,
   },
   emptyIconInner: {
     width: 70,
@@ -527,7 +563,7 @@ const styles = StyleSheet.create({
   emptyIcon: {
     width: 37,
     height: 37,
-    tintColor: colors.primaryBrandBlue,
+    tintColor: colors.orange,
   },
   emptyCheckBadge: {
     position: 'absolute',

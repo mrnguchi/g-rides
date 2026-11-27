@@ -1,8 +1,12 @@
+import { androidShadow } from '../theme/androidShadow';
+import { CircleLoader } from './CircleLoader';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { StatusBar } from 'expo-status-bar';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
   Image,
+  Modal,
   Pressable,
   StyleSheet,
   Text,
@@ -15,7 +19,7 @@ import MapView, {
   Polyline,
   PROVIDER_GOOGLE,
   type MapStyleElement,
-} from 'react-native-maps';
+} from './OpenMap';
 
 import {
   getRoutePreview,
@@ -156,15 +160,19 @@ export function CarRouteMap({
   vehicle,
 }: CarRouteMapProps) {
   const { width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const mapRef = useRef<MapView>(null);
   const [isInteractive, setIsInteractive] = useState(false);
+  const overlayTop = isInteractive ? insets.top + 14 : 12;
+  const overlayBottom = isInteractive ? Math.max(insets.bottom, 16) + 12 : 12;
   const [isMapReady, setIsMapReady] = useState(false);
   const [route, setRoute] = useState<RoutePreview>();
+  const [routeFailed,setRouteFailed] = useState(false);
   const mapHeight = Math.min(540, Math.max(500, width * 1.22));
 
   useEffect(() => {
     let isActive = true;
-    setRoute(undefined);
+    setRoute(undefined); setRouteFailed(false);
     if (locationOnly) return;
 
     getRoutePreview({ destination, origin }).then((preview) => {
@@ -208,6 +216,7 @@ export function CarRouteMap({
   }, [isMapReady, route]);
 
   const setInteraction = (isActive: boolean) => {
+    setIsMapReady(false);
     setIsInteractive(isActive);
     onInteractionChange?.(isActive);
   };
@@ -245,8 +254,8 @@ export function CarRouteMap({
     Math.abs(destination.longitude - origin.longitude) * 2.2,
   );
 
-  return (
-    <View style={[styles.card, { height: mapHeight }]}>
+  const mapContent = (
+    <View style={[styles.card, isInteractive ? { flex: 1, borderRadius: 0 } : { height: mapHeight }]}>
       <MapView
         ref={mapRef}
         customMapStyle={mutedMapStyle}
@@ -260,7 +269,7 @@ export function CarRouteMap({
         loadingBackgroundColor={colors.surfaceGray}
         loadingEnabled
         loadingIndicatorColor={colors.primaryBrandBlue}
-        mapPadding={{ top: 92, right: 16, bottom: 82, left: 16 }}
+        mapPadding={{ top: overlayTop + 100, right: 16, bottom: overlayBottom + 70, left: 16 }}
         moveOnMarkerPress={false}
         onMapReady={() => setIsMapReady(true)}
         paddingAdjustmentBehavior="never"
@@ -326,7 +335,7 @@ export function CarRouteMap({
         </Pressable>
       )}
 
-      <View style={styles.instructionCard}>
+      <View style={[styles.instructionCard, {top:overlayTop,left:16}]}>
         <View style={styles.turnIconContainer}>
           <Ionicons
             color={colors.primaryBrandBlue}
@@ -337,7 +346,7 @@ export function CarRouteMap({
         <View style={styles.instructionTextContainer}>
           <Text style={styles.instructionTitle}>{locationOnly?.title ?? 'Route to vehicle'}</Text>
           <Text numberOfLines={1} style={styles.instructionText}>
-            {locationOnly?.detail ?? route?.instruction ?? 'Calculating route…'}
+            {locationOnly?.detail ?? route?.instruction ?? (routeFailed ? 'Route unavailable. Use the pickup pin.' : 'Calculating route…')}
           </Text>
           {route && (
             <Text style={styles.instructionDistance}>
@@ -353,6 +362,7 @@ export function CarRouteMap({
         onPress={focusOrigin}
         style={({ pressed }) => [
           styles.locateButton,
+          {top:overlayTop,right:16},
           pressed && styles.pressed,
         ]}
       >
@@ -396,6 +406,7 @@ export function CarRouteMap({
           onPress={() => setInteraction(false)}
           style={({ pressed }) => [
             styles.doneButton,
+            {top:overlayTop+54,right:16},
             pressed && styles.pressed,
           ]}
         >
@@ -408,17 +419,7 @@ export function CarRouteMap({
         </Pressable>
       )}
 
-      <View style={styles.brandCard}>
-        <View style={styles.brandLogoContainer}>
-          <Image source={logo} style={styles.brandLogo} />
-        </View>
-        <View>
-          <Text style={styles.brandName}>G-RIDES</Text>
-          <Text style={styles.brandTagline}>Vehicle Location</Text>
-        </View>
-      </View>
-
-      {!locationOnly && <View style={styles.etaCard}>
+      {!locationOnly && <View style={[styles.etaCard,{bottom:overlayBottom,left:16}]}>
         {route ? (
           <>
             <Ionicons
@@ -431,7 +432,7 @@ export function CarRouteMap({
                 {route.durationMinutes} min ·{' '}
                 {formatDistance(route.distanceMeters)}
               </Text>
-              <Text style={styles.etaLabel}>Route preview</Text>
+              <Text style={styles.etaLabel}>Estimated driving time</Text>
             </View>
             <Ionicons
               color={colors.primaryBrandBlue}
@@ -440,7 +441,7 @@ export function CarRouteMap({
             />
           </>
         ) : (
-          <ActivityIndicator color={colors.primaryBrandBlue} size="small" />
+          routeFailed ? <Text style={styles.etaLabel}>Route unavailable</Text> : <CircleLoader size={22} accessibilityLabel="Finding a driving route" />
         )}
       </View>}
 
@@ -450,6 +451,7 @@ export function CarRouteMap({
         onPress={() => locationOnly ? focusOrigin() : fitRoute()}
         style={({ pressed }) => [
           styles.routeButton,
+          {bottom:overlayBottom,right:16},
           pressed && styles.pressed,
         ]}
       >
@@ -461,6 +463,7 @@ export function CarRouteMap({
       </Pressable>
     </View>
   );
+  return isInteractive ? <Modal visible animationType="slide" presentationStyle="fullScreen" statusBarTranslucent navigationBarTranslucent onRequestClose={() => setInteraction(false)}><View style={{flex:1,backgroundColor:colors.surfaceGray}}><StatusBar style="dark" />{mapContent}</View></Modal> : mapContent;
 }
 
 const styles = StyleSheet.create({
@@ -494,7 +497,7 @@ const styles = StyleSheet.create({
     },
     shadowOpacity: 0.18,
     shadowRadius: 4,
-    elevation: 4,
+    ...androidShadow(4),
   },
   destinationMarkerContainer: {
     width: 132,
@@ -517,7 +520,7 @@ const styles = StyleSheet.create({
     },
     shadowOpacity: 0.15,
     shadowRadius: 6,
-    elevation: 5,
+    ...androidShadow(5),
   },
   vehicleMapName: {
     color: colors.textPrimary,
@@ -558,7 +561,7 @@ const styles = StyleSheet.create({
     },
     shadowOpacity: 0.2,
     shadowRadius: 5,
-    elevation: 5,
+    ...androidShadow(5),
   },
   destinationPinTip: {
     width: 12,
@@ -587,7 +590,7 @@ const styles = StyleSheet.create({
     },
     shadowOpacity: 0.13,
     shadowRadius: 7,
-    elevation: 4,
+    ...androidShadow(4),
   },
   mapGestureHintText: {
     color: colors.primaryBrandBlue,
@@ -615,7 +618,7 @@ const styles = StyleSheet.create({
     },
     shadowOpacity: 0.14,
     shadowRadius: 8,
-    elevation: 5,
+    ...androidShadow(5),
   },
   turnIconContainer: {
     width: 30,
@@ -663,7 +666,7 @@ const styles = StyleSheet.create({
     },
     shadowOpacity: 0.14,
     shadowRadius: 7,
-    elevation: 5,
+    ...androidShadow(5),
   },
   zoomControls: {
     position: 'absolute',
@@ -679,7 +682,7 @@ const styles = StyleSheet.create({
     },
     shadowOpacity: 0.13,
     shadowRadius: 6,
-    elevation: 4,
+    ...androidShadow(4),
   },
   zoomButton: {
     width: 34,
@@ -710,7 +713,7 @@ const styles = StyleSheet.create({
     },
     shadowOpacity: 0.13,
     shadowRadius: 5,
-    elevation: 4,
+    ...androidShadow(4),
   },
   doneButtonText: {
     color: colors.primaryBrandBlue,
@@ -737,7 +740,7 @@ const styles = StyleSheet.create({
     },
     shadowOpacity: 0.13,
     shadowRadius: 6,
-    elevation: 4,
+    ...androidShadow(4),
   },
   brandLogoContainer: {
     width: 28,
@@ -767,7 +770,7 @@ const styles = StyleSheet.create({
   },
   etaCard: {
     position: 'absolute',
-    right: 62,
+    left: 12,
     bottom: 12,
     minWidth: 148,
     minHeight: 45,
@@ -785,7 +788,7 @@ const styles = StyleSheet.create({
     },
     shadowOpacity: 0.13,
     shadowRadius: 6,
-    elevation: 4,
+    ...androidShadow(4),
   },
   etaTextContainer: {
     minWidth: 0,
@@ -819,7 +822,7 @@ const styles = StyleSheet.create({
     },
     shadowOpacity: 0.15,
     shadowRadius: 7,
-    elevation: 5,
+    ...androidShadow(5),
   },
   pressed: {
     opacity: 0.74,

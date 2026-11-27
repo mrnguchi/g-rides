@@ -1,125 +1,142 @@
-import { StatusBar } from 'expo-status-bar';
-import type { ReactNode } from 'react';
+import { AuthIllustration } from './AuthIllustration';
+import { StatusBar } from "expo-status-bar";
+import type { ReactNode } from "react";
 import {
   Image,
-  ImageBackground,
   KeyboardAvoidingView,
   Platform,
+  ScrollView,
   StyleSheet,
   Text,
-  useWindowDimensions,
   View,
-} from 'react-native';
-import {
-  SafeAreaView,
-  useSafeAreaInsets,
-} from 'react-native-safe-area-context';
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { colors, fonts } from "../theme";
+import { AuthKeyboardToolbar } from "./AuthKeyboardToolbar";
 
-import { colors, fonts } from '../theme';
-
-const backgroundImage = require('../../assets/images/welcome-bg.jpeg');
-const brandLogo = require('../../assets/images/logo.png');
+const illustrations = {
+  welcome: require("../../assets/images/auth-login-blue.png"),
+};
 
 type AuthScreenLayoutProps = {
   children: ReactNode;
   title: string;
-  variant: 'login' | 'signUp';
+  description?: string;
+  variant: "welcome" | "signUp" | "login";
 };
 
 export function AuthScreenLayout({
   children,
   title,
+  description,
   variant,
 }: AuthScreenLayoutProps) {
-  const { height } = useWindowDimensions();
-  const insets = useSafeAreaInsets();
-  const usableHeight = height - insets.top - insets.bottom;
-  const sheetHeight =
-    variant === 'signUp'
-      ? Math.min(590, Math.max(430, usableHeight - 155))
-      : Math.min(470, Math.max(390, usableHeight - 280));
-
   return (
-    <ImageBackground
-      resizeMode="cover"
-      source={backgroundImage}
-      style={styles.background}
-    >
-      <SafeAreaView edges={['top']} style={styles.overlay}>
-        <StatusBar hidden />
-
-        <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          style={styles.keyboardView}
+    <SafeAreaView style={styles.screen}>
+      <StatusBar style="dark" />
+      <KeyboardAvoidingView
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        style={styles.screen}
+      >
+        {/* The illustration and form scroll together so keyboards never hide fields. */}
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode={
+            Platform.OS === "ios" ? "interactive" : "on-drag"
+          }
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={styles.scroll}
         >
-          <View style={styles.header}>
-            <View style={styles.headerContent}>
-              <Text style={styles.title}>{title}</Text>
-              <Image
-                accessibilityLabel="G-Rides logo"
-                resizeMode="contain"
-                source={brandLogo}
-                style={styles.logo}
-              />
-            </View>
-          </View>
-
           <View
-            style={[
-              styles.sheet,
-              {
-                height: sheetHeight + insets.bottom,
-                paddingBottom: insets.bottom,
-              },
-            ]}
+            style={[styles.page, variant === "welcome" && styles.welcomePage]}
           >
+            <View
+              style={[styles.header, variant === "login" && styles.loginHeader]}
+            >
+              {variant === 'welcome' ? <>
+              <View
+                style={[
+                  styles.illustrationStage,
+                  variant === "welcome" && styles.welcomeStage,
+                ]}
+              >
+                <View
+                  style={[
+                    styles.halo,
+                    variant === "welcome" && styles.welcomeHalo,
+                  ]}
+                />
+                <Image
+                  source={illustrations[variant]}
+                  resizeMode="contain"
+                  accessible={false}
+                  style={[
+                    styles.illustration,
+                    variant === "welcome" && styles.welcomeIllustration,
+                  ]}
+                />
+              </View>
+              </> : <AuthIllustration kind={variant === 'signUp' ? 'signup' : 'login'} />}
+              <Text accessibilityRole="header" style={styles.title}>
+                {title}
+              </Text>
+              {!!description && (
+                <Text style={styles.description}>{description}</Text>
+              )}
+            </View>
             {children}
           </View>
-        </KeyboardAvoidingView>
-      </SafeAreaView>
-    </ImageBackground>
+        </ScrollView>
+      </KeyboardAvoidingView>
+      <AuthKeyboardToolbar />
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  background: {
-    flex: 1,
-    backgroundColor: colors.primaryDark,
+  screen: { flex: 1, backgroundColor: colors.white },
+  scroll: {
+    flexGrow: 1,
+    paddingHorizontal: 26,
+    paddingTop: 12,
+    paddingBottom: 24,
   },
-  overlay: {
-    flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.82)',
+  page: { flexGrow: 1, width: "100%", maxWidth: 440, alignSelf: "center" },
+  welcomePage: { justifyContent: "center", paddingTop: 28 },
+  header: { alignItems: "center", marginBottom: 26 },
+  loginHeader: { paddingTop: 24, marginBottom: 36 },
+  illustrationStage: {
+    width: 140,
+    height: 126,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 12,
   },
-  keyboardView: {
-    flex: 1,
+  halo: {
+    position: "absolute",
+    width: 110,
+    height: 110,
+    borderRadius: 55,
+    backgroundColor: "#F4F6FB",
   },
-  header: {
-    flex: 1,
-  },
-  headerContent: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: 52,
-    paddingHorizontal: 28,
-  },
+  illustration: { width: 150, height: 150 },
+  welcomeStage: { width: 240, height: 220, marginBottom: 24 },
+  welcomeHalo: { width: 200, height: 200, borderRadius: 100 },
+  welcomeIllustration: { width: 252, height: 252 },
   title: {
-    maxWidth: '65%',
-    color: colors.white,
+    color: colors.primaryDark,
     fontFamily: fonts.bold,
-    fontSize: 28,
-    fontWeight: '700',
-    lineHeight: 36,
+    fontSize: 26,
+    lineHeight: 34,
+    textAlign: "center",
   },
-  logo: {
-    width: 126,
-    height: 106,
-    marginRight: -18,
-  },
-  sheet: {
-    overflow: 'hidden',
-    borderTopLeftRadius: 26,
-    borderTopRightRadius: 26,
-    backgroundColor: colors.backgroundLight,
+  description: {
+    color: colors.textSecondary,
+    fontFamily: fonts.regular,
+    fontSize: 13,
+    lineHeight: 20,
+    marginTop: 8,
+    textAlign: "center",
+    maxWidth: 300,
   },
 });

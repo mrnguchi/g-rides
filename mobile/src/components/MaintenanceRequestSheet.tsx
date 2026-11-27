@@ -1,3 +1,4 @@
+import type { ScrollViewInstance } from 'react-native';
 import { useRef, useState } from 'react';
 import { Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -24,7 +25,7 @@ export function MaintenanceRequestSheet({ garage, visible, onClose }: { garage: 
   const [preferredDate, setPreferredDate] = useState(today);
   const [submitted, setSubmitted] = useState<MaintenanceBooking>();
   const submitting = useRef(false);
-  const scroll = useRef<ScrollView>(null);
+  const scroll = useRef<ScrollViewInstance>(null);
   const [issue, setIssue] = useState('');
   const [review, setReview] = useState(false);
   const [attempted, setAttempted] = useState(false);

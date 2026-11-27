@@ -1,192 +1,71 @@
-import { StatusBar } from 'expo-status-bar';
-import {
-  Image,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Alert, Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { AuthScreenLayout } from "../components/AuthScreenLayout";
+import { authStyles as s } from "../theme/auth";
+import { colors, fonts } from "../theme";
 
-import { colors, fonts } from '../theme';
+const providers = [
+  { name: "Google", image: require("../../assets/images/google-icon.png") },
+  { name: "Apple", image: require("../../assets/images/apple-icon.png") },
+] as const;
 
-const vehicleImage = require('../../assets/images/cars/toyota/4runner/toyota 4runner.png');
-const brandLogo = require('../../assets/images/splash-icon.png');
-
-type WelcomeScreenProps = {
-  onLogin?: () => void;
-  onSignUp?: () => void;
-};
+type WelcomeScreenProps = { onLogin?: () => void; onSignUp?: () => void };
 
 export function WelcomeScreen({ onLogin, onSignUp }: WelcomeScreenProps) {
   return (
-      <SafeAreaView edges={['top', 'bottom']} style={styles.overlay}>
-        <StatusBar style="dark" />
-
-        <View style={styles.content}>
-          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.introduction}>
-          <View style={styles.vehicleCard}>
-            <View style={styles.vehicleStage}>
-              <Image source={vehicleImage} resizeMode="contain" accessibilityLabel="Toyota 4Runner" style={styles.vehicleImage} />
-            </View>
-          <View style={styles.brand}>
-            <Image
-              accessibilityLabel="G-Rides logo"
-              resizeMode="contain"
-              source={brandLogo}
-              style={styles.logo}
-            />
-            <Text style={styles.brandName}>- rides</Text>
-          </View>
-          </View>
-
-          <View style={styles.copy}>
-            <Text style={styles.title}>Welcome</Text>
-            <Text style={styles.description}>
-              Find trusted cars nearby and rent{`\n`}with ease.
-            </Text>
-          </View>
-          </ScrollView>
-
-          <View style={styles.actions}>
-            <Pressable
-              accessibilityRole="button"
-              onPress={onLogin}
-              style={({ pressed }) => [
-                styles.button,
-                styles.loginButton,
-                pressed && styles.buttonPressed,
-              ]}
-            >
-              <Text style={styles.loginText}>Login</Text>
-            </Pressable>
-
-            <Pressable
-              accessibilityRole="button"
-              onPress={onSignUp}
-              style={({ pressed }) => [
-                styles.button,
-                styles.signUpButton,
-                pressed && styles.buttonPressed,
-              ]}
-            >
-              <Text style={styles.signUpText}>Sign Up</Text>
-            </Pressable>
-          </View>
-        </View>
-      </SafeAreaView>
+    <AuthScreenLayout
+      variant="welcome"
+      title="Welcome to G-Rides"
+      description="Find your next ride. Rent, share your car, or drive with us."
+    >
+      <View style={styles.actions}>
+        <Pressable
+          accessibilityRole="button"
+          onPress={onSignUp}
+          style={({ pressed }) => [s.button, pressed && s.pressed]}
+        >
+          <Text style={s.buttonText}>Get started</Text>
+        </Pressable>
+      </View>
+      <View style={styles.divider}>
+        <View style={styles.dividerLine} />
+        <Text style={styles.dividerText}>Or</Text>
+        <View style={styles.dividerLine} />
+      </View>
+      <View style={styles.socialButtons}>
+        {providers.map(provider => (
+          <Pressable
+            key={provider.name}
+            accessibilityRole="button"
+            accessibilityLabel={`Continue with ${provider.name}`}
+            onPress={() => Alert.alert(
+              `${provider.name} sign-in`,
+              "This sign-in option is coming soon. Please create an account or log in with your email or phone for now.",
+            )}
+            style={({ pressed }) => [styles.socialButton, pressed && s.pressed]}
+          >
+            <Image source={provider.image} resizeMode="contain" style={styles.socialIcon} />
+            <Text style={styles.socialText}>Continue with {provider.name}</Text>
+          </Pressable>
+        ))}
+      </View>
+      <View style={[s.footer, styles.footer]}>
+        <Text style={s.muted}>Already have an account?</Text>
+        <Pressable accessibilityRole="button" hitSlop={10} onPress={onLogin}>
+          <Text style={s.link}>Log in</Text>
+        </Pressable>
+      </View>
+    </AuthScreenLayout>
   );
 }
 
 const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    backgroundColor: colors.white,
-  },
-  content: {
-    flex: 1,
-    paddingHorizontal: 24,
-  },
-  introduction: {
-    flexGrow: 1,
-    paddingTop: 24,
-    paddingBottom: 24,
-  },
-  vehicleCard: {
-    backgroundColor: '#F3F4F6',
-    borderRadius: 28,
-    padding: 18,
-    width: '100%',
-    maxWidth: 480,
-    alignSelf: 'center',
-    shadowColor: colors.primaryDark,
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.09,
-    shadowRadius: 18,
-    elevation: 4,
-  },
-  vehicleStage: {
-    width: '100%',
-    aspectRatio: 1.55,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  vehicleImage: { width: '100%', height: '100%' },
-  brand: {
-    height: 74,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 8,
-  },
-  logo: {
-    width: 98,
-    height: 74,
-    marginRight: -20,
-  },
-  brandName: {
-    color: colors.primaryDark,
-    fontFamily: fonts.semiBold,
-    fontSize: 29,
-    fontWeight: '600',
-    letterSpacing: 0.2,
-  },
-  copy: {
-    flexGrow: 1,
-    justifyContent: 'center',
-    paddingTop: 32,
-    paddingBottom: 16,
-    alignItems: 'center',
-  },
-  title: {
-    color: colors.textPrimary,
-    fontFamily: fonts.bold,
-    fontSize: 28,
-    fontWeight: '700',
-    textAlign: 'center',
-  },
-  description: {
-    color: colors.textSecondary,
-    fontFamily: fonts.regular,
-    fontSize: 16,
-    lineHeight: 24,
-    marginTop: 12,
-    textAlign: 'center',
-  },
-  actions: {
-    paddingTop: 12,
-    paddingBottom: 8,
-  },
-  button: {
-    height: 50,
-    borderRadius: 25,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  loginButton: {
-    borderWidth: 1,
-    borderColor: colors.primaryBrandBlue,
-    backgroundColor: colors.white,
-  },
-  signUpButton: {
-    backgroundColor: colors.primaryBrandBlue,
-    marginTop: 14,
-  },
-  loginText: {
-    color: colors.primaryBrandBlue,
-    fontFamily: fonts.semiBold,
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  signUpText: {
-    color: colors.white,
-    fontFamily: fonts.semiBold,
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  buttonPressed: {
-    opacity: 0.78,
-    transform: [{ scale: 0.99 }],
-  },
+  actions: { marginTop: 6 },
+  divider: { flexDirection: "row", alignItems: "center", gap: 14, marginVertical: 26 },
+  dividerLine: { flex: 1, height: 1, backgroundColor: "#ECEEF2" },
+  dividerText: { color: colors.textSecondary, fontFamily: fonts.regular, fontSize: 12 },
+  socialButtons: { gap: 10 },
+  socialButton: { minHeight: 48, borderRadius: 24, borderWidth: 1, borderColor: "#E7EAF0", backgroundColor: colors.white, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, paddingHorizontal: 20, paddingVertical: 12 },
+  socialIcon: { width: 20, height: 20 },
+  socialText: { color: colors.textPrimary, fontFamily: fonts.regular, fontSize: 13 },
+  footer: { marginTop: 24 },
 });

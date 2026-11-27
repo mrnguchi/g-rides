@@ -1,13 +1,15 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { AuthIllustration } from '../components/AuthIllustration';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { AuthTextField, PasswordRecoveryLayout } from '../components';
+import { AuthTextField } from '../components/AuthTextField';
+import { PasswordRecoveryLayout } from '../components/PasswordRecoveryLayout';
 import { colors, fonts } from '../theme';
+import { useAuthAction } from '../hooks/useAuthAction';
 
 type ResetPasswordScreenProps = {
   onBack?: () => void;
-  onResetPassword?: (password: string) => void;
+  onResetPassword: (password: string) => Promise<void>;
 };
 
 export function ResetPasswordScreen({
@@ -17,10 +19,11 @@ export function ResetPasswordScreen({
   const [password, setPassword] = useState('');
   const [confirmedPassword, setConfirmedPassword] = useState('');
   const [error, setError] = useState('');
+  const action = useAuthAction();
 
   const handleResetPassword = () => {
-    if (password.length < 8) {
-      setError('Your password must contain at least 8 characters.');
+    if (password.length < 8 || password.length > 128) {
+      setError('Your password must contain 8–128 characters.');
       return;
     }
 
@@ -30,7 +33,7 @@ export function ResetPasswordScreen({
     }
 
     setError('');
-    onResetPassword?.(password);
+    void action.run(() => onResetPassword(password));
   };
 
   const handlePasswordChange = (value: string, isConfirmation = false) => {
@@ -41,18 +44,13 @@ export function ResetPasswordScreen({
 
   return (
     <PasswordRecoveryLayout
-      actionLabel="Reset password"
+      actionLabel={action.busy ? 'Updating…' : 'Reset password'}
+      actionDisabled={action.busy}
       onAction={handleResetPassword}
       onBack={onBack}
     >
       <View style={styles.copy}>
-        <View style={styles.iconContainer}>
-          <Ionicons
-            color={colors.primaryBrandBlue}
-            name="key-outline"
-            size={28}
-          />
-        </View>
+        <AuthIllustration kind="password" />
         <Text style={styles.title}>Create new password</Text>
         <Text style={styles.description}>
           Choose a secure password that you haven’t used before.
@@ -83,10 +81,10 @@ export function ResetPasswordScreen({
           textContentType="newPassword"
           value={confirmedPassword}
         />
-        {!!error ? (
-          <Text style={styles.error}>{error}</Text>
+        {!!(error || action.error) ? (
+          <Text accessibilityRole="alert" style={styles.error}>{error || action.error}</Text>
         ) : (
-          <Text style={styles.hint}>Use at least 8 characters.</Text>
+          <Text style={styles.hint}>Use 8–128 characters. Your code is checked when you reset your password.</Text>
         )}
       </View>
     </PasswordRecoveryLayout>
@@ -97,15 +95,6 @@ const styles = StyleSheet.create({
   copy: {
     alignItems: 'center',
     marginTop: 8,
-  },
-  iconContainer: {
-    width: 58,
-    height: 58,
-    borderRadius: 29,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.surfaceGray,
-    marginBottom: 22,
   },
   title: {
     color: colors.textPrimary,
@@ -124,7 +113,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   form: {
-    marginTop: 42,
+    marginTop: 28,
   },
   hint: {
     color: colors.textSecondary,

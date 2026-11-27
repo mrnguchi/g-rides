@@ -1,9 +1,11 @@
-import type { Vehicle } from './map';
+import type { Coordinate, Vehicle } from './map';
 
 export type BookingDrivingOption = 'chauffeur' | 'selfDrive';
 export type BookingFulfillment = 'delivery' | 'pickup';
 
 export type BookingRequest = {
+  ownerName?: string;
+  ownerPhotoUrl?: string | null;
   bookingReference: string;
   chauffeurFeeXaf: number;
   createdAt: string;
@@ -18,8 +20,9 @@ export type BookingRequest = {
   pickupTime: string;
   rentalAmountXaf: number;
   startDate: string;
-  status: 'pending' | 'canceled';
+  status: 'pending' | 'canceled' | 'declined' | 'expired';
   handoverAddress?: string;
+  handoverCoordinate?: Coordinate;
   totalDueAfterApprovalXaf: number;
   vehicle: Vehicle;
 };

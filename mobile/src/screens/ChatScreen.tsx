@@ -1,3 +1,4 @@
+import { androidShadow } from '../theme/androidShadow';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -692,7 +693,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.22,
     shadowRadius: 6,
-    elevation: 4,
+    ...androidShadow(4),
   },
   notice: {
     position: 'absolute',
@@ -712,7 +713,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.2,
     shadowRadius: 9,
-    elevation: 8,
+    ...androidShadow(8),
   },
   noticeText: {
     flex: 1,
@@ -881,7 +882,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 7 },
     shadowOpacity: 0.2,
     shadowRadius: 15,
-    elevation: 15,
+    ...androidShadow(15),
   },
   optionsMenuHeader: {
     borderBottomWidth: 1,

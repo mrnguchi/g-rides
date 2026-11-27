@@ -1,6 +1,7 @@
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
-import { colors, fonts } from '../theme';
+import { colors } from '../theme';
+import { AppIcon } from './AppIcon';
 
 type BackButtonProps = {
   accessibilityLabel?: string;
@@ -19,35 +20,26 @@ export function BackButton({
       onPress={onPress}
       style={({ pressed }) => [styles.button, pressed && styles.pressed]}
     >
-      <Text style={styles.icon}>←</Text>
+      <View style={styles.icon}>
+        <AppIcon name="arrowForward" size={20} />
+      </View>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   button: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.white,
-    shadowColor: colors.primaryDark,
-    shadowOffset: {
-      width: 0,
-      height: 2,
-    },
-    shadowOpacity: 0.14,
-    shadowRadius: 4,
-    elevation: 3,
+    borderWidth: 1,
+    borderColor: '#EBECF0',
   },
   icon: {
-    color: colors.primaryDark,
-    fontFamily: fonts.regular,
-    fontSize: 19,
-    fontWeight: '400',
-    lineHeight: 21,
-    textAlign: 'center',
+    transform: [{ rotate: '180deg' }],
   },
   pressed: {
     opacity: 0.72,

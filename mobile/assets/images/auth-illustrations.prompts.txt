@@ -1,0 +1,10 @@
+Edited using the built-in image_gen tool. Original assets preserved.
+
+Signup prompt:
+Edit this signup illustration only in clothing colors. Change green shirt fabric to G-Rides primary blue #355cdb, preserving its shaded folds. Change yellow collar trim and BOTH sleeve-end bands to orange #ef701b. Preserve character identity, dark skin, hair, crossed-arm pose, smile, style and composition exactly. Keep green plus badge unchanged. Keep transparent background, no text, no crop.
+
+Login prompt:
+Edit this login illustration only in clothing colors. Change green shirt fabric to G-Rides primary blue #355cdb, preserving its shaded folds. Change yellow collar trim and BOTH sleeve-end bands to orange #ef701b. Preserve character identity, dark skin, hair, waving hand pose, smile, style and composition exactly. Keep green login badge unchanged. Keep transparent background, no text, no crop.
+
+Password prompt:
+Precise color edit only. Replace ALL yellow areas of the padlock body in this password illustration with G-Rides orange #ef701b and matching darker orange shading where yellow was darker. Preserve dark gray shackle and asterisk marks, pale password field, pink accent rays, icon geometry, composition and clean flat vector illustration style exactly. Keep fully transparent background, no crop, no added text or elements.

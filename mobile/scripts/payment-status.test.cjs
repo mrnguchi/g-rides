@@ -1,0 +1,5 @@
+const {test}=require('node:test');const assert=require('node:assert/strict');const ts=require('typescript');const vm=require('node:vm');const fs=require('node:fs');
+const exportsObject={};vm.runInNewContext(ts.transpileModule(fs.readFileSync('src/utils/paymentStatus.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText,{exports:exportsObject});
+const state=exportsObject.unresolvedPaymentState;const created='2026-11-27T18:00:00Z';const start=Date.parse(created);
+test('fresh or briefly unconfirmed requests do not immediately display a review warning',()=>{assert.equal(state('submitting',created,start+2000),'starting');assert.equal(state('unknown',created,start+2000),'starting');assert.equal(state('pending',created,start+2000),'processing');});
+test('delayed confirmations and unresolved requests have distinct states',()=>{assert.equal(state('pending',created,start+45000),'pending');assert.equal(state('unknown',created,start+45000),'review');assert.equal(state('review',created,start+2000),'review');});

@@ -13,6 +13,8 @@ export const MOCK_ACTIVE_RENTAL: RentalRecord = {
   status: 'active',
   pickupType: 'Delivered',
   pickupLocation: 'Bonapriso, Dla',
+  // Sample handover point for the rental map preview.
+  handoverCoordinate: { latitude: 4.0205, longitude: 9.6995 },
   totalPaidXaf: 125000,
   depositXaf: 25000,
   driver: 'Self drive',
@@ -34,6 +36,8 @@ export const MOCK_UPCOMING_RENTALS: RentalRecord[] = [
     status: 'confirmed',
     pickupType: 'Pickup',
     pickupLocation: 'Bonaberi, Dla',
+  // Sample handover point for the rental map preview.
+  handoverCoordinate: { latitude: 4.0895, longitude: 9.6755 },
     totalPaidXaf: 90000,
     depositXaf: 25000,
     driver: 'Self drive',
@@ -53,6 +57,8 @@ export const MOCK_UPCOMING_RENTALS: RentalRecord[] = [
     status: 'confirmed',
     pickupType: 'Pickup',
     pickupLocation: 'Bonaberi, Dla',
+  // Sample handover point for the rental map preview.
+  handoverCoordinate: { latitude: 4.0895, longitude: 9.6755 },
     totalPaidXaf: 55000,
     depositXaf: 25000,
     driver: 'Self drive',
@@ -75,6 +81,8 @@ export const MOCK_RENTAL_HISTORY: RentalRecord[] = [
     status: 'completed',
     pickupType: 'Pickup',
     pickupLocation: 'Bonaberi, Dla',
+  // Sample handover point for the rental map preview.
+  handoverCoordinate: { latitude: 4.0895, longitude: 9.6755 },
     totalPaidXaf: 50000,
     depositXaf: 25000,
     driver: 'Self drive',
@@ -94,6 +102,8 @@ export const MOCK_RENTAL_HISTORY: RentalRecord[] = [
     status: 'canceled',
     pickupType: 'Pickup',
     pickupLocation: 'Akwa, Dla',
+  // Sample handover point for the rental map preview.
+  handoverCoordinate: { latitude: 4.0511, longitude: 9.7085 },
     totalPaidXaf: 0,
     depositXaf: 0,
     driver: 'Self drive',
@@ -113,6 +123,8 @@ export const MOCK_RENTAL_HISTORY: RentalRecord[] = [
     status: 'completed',
     pickupType: 'Pickup',
     pickupLocation: 'Akwa, Dla',
+  // Sample handover point for the rental map preview.
+  handoverCoordinate: { latitude: 4.0511, longitude: 9.7085 },
     totalPaidXaf: 225000,
     depositXaf: 25000,
     driver: 'Self drive',
@@ -132,6 +144,8 @@ export const MOCK_RENTAL_HISTORY: RentalRecord[] = [
     status: 'completed',
     pickupType: 'Delivered',
     pickupLocation: 'Bonamoussadi, Dla',
+  // Sample handover point for the rental map preview.
+  handoverCoordinate: { latitude: 4.0926, longitude: 9.7415 },
     totalPaidXaf: 70000,
     depositXaf: 25000,
     driver: 'Self drive',
@@ -151,6 +165,8 @@ export const MOCK_RENTAL_HISTORY: RentalRecord[] = [
     status: 'canceled',
     pickupType: 'Pickup',
     pickupLocation: 'Bali, Dla',
+  // Sample handover point for the rental map preview.
+  handoverCoordinate: { latitude: 4.0343, longitude: 9.7008 },
     totalPaidXaf: 0,
     depositXaf: 0,
     driver: 'Self drive',

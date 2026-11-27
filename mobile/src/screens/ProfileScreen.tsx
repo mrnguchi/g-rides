@@ -23,7 +23,6 @@ import {
   type MainTab,
 } from '../components';
 import { useScreenBackNavigation } from '../hooks/useScreenBackNavigation';
-import { NotificationPreferencesSheet } from '../components/NotificationPreferencesSheet';
 import {
   colors,
   controlHeights,
@@ -36,13 +35,16 @@ import {
   surfaces,
 } from '../theme';
 import type { UserRole } from '../types/user';
+import { useProfile } from '../contexts/ProfileContext';
+import { ProfileAvatar } from '../components/ProfileAvatar';
+import { DrivingLicenceSheet } from '../components/DrivingLicenceSheet';
+import { getLicence, licenceLabels, type Licence } from '../services/licences';
 
 type ProfileScreenProps = {
+  account?: { fullName: string; email: string };
   bottomNavigation?: ReactNode;
   activeRole: UserRole;
   enabledRoles: UserRole[];
-  notificationPreferences: Record<string, boolean>;
-  onSaveNotificationPreferences: (value: Record<string, boolean>) => void;
   onLogout?: () => void;
   onOpenGarage?: () => void;
   onRoleChange: (role: UserRole) => void;
@@ -58,7 +60,6 @@ type ProfileMenuRowProps = {
   value?: string;
 };
 
-const profileImage = require('../../assets/images/10075.jpeg');
 const logoBlue = require('../../assets/images/logo-blue.png');
 
 const rolePresentation: Record<
@@ -89,6 +90,7 @@ function ProfileMenuRow({
   subtitle,
   value,
 }: ProfileMenuRowProps) {
+  const { t } = useProfile();
   return (
     <Pressable
       accessibilityRole="button"
@@ -107,12 +109,12 @@ function ProfileMenuRow({
         />
       </View>
       <View style={styles.menuCopy}>
-        <Text style={styles.menuLabel}>{label}</Text>
-        {subtitle && <Text style={styles.menuSubtitle}>{subtitle}</Text>}
+        <Text style={styles.menuLabel}>{t(label)}</Text>
+        {subtitle && <Text style={styles.menuSubtitle}>{t(subtitle)}</Text>}
       </View>
       {value && (
         <View style={styles.menuValuePill}>
-          <Text style={styles.menuValue}>{value}</Text>
+          <Text style={styles.menuValue}>{t(value)}</Text>
         </View>
       )}
       <AppIcon
@@ -130,22 +132,29 @@ function MenuDivider() {
 }
 
 export function ProfileScreen({
+  account,
   bottomNavigation,
   activeRole,
   enabledRoles,
-  notificationPreferences,
-  onSaveNotificationPreferences,
   onLogout,
   onOpenGarage,
   onRoleChange,
   onTabPress,
   unreadMessagesCount = 0,
 }: ProfileScreenProps) {
+  const { profile, open, t, language } = useProfile();
   const safeAreaInsets = useSafeAreaInsets();
   const [isLogoutVisible, setIsLogoutVisible] = useState(false);
-  const [notificationSettingsVisible, setNotificationSettingsVisible] = useState(false);
   const [isRoleSwitcherVisible, setIsRoleSwitcherVisible] = useState(false);
   const [notice, setNotice] = useState<string>();
+  const [licence, setLicence] = useState<Licence>();
+  const [licenceVisible, setLicenceVisible] = useState(false);
+  useEffect(() => {
+    let active = true;
+    setLicence(undefined);
+    void getLicence().then((result) => { if (active) setLicence(result); }).catch(() => undefined);
+    return () => { active = false; };
+  }, [profile?.id]);
   const logoutBackGestureHandlers = useScreenBackNavigation(
     () => setIsLogoutVisible(false),
     isLogoutVisible,
@@ -192,11 +201,11 @@ export function ProfileScreen({
       <SafeAreaView edges={['top']} style={styles.safeArea}>
         <View style={styles.header}>
           <View style={styles.headerSpacer} />
-          <Text style={styles.headerTitle}>Profile</Text>
+          <Text style={styles.headerTitle}>{t('Profile')}</Text>
           <Pressable
             accessibilityLabel="Profile settings"
             accessibilityRole="button"
-            onPress={() => openPlaceholder('Profile settings')}
+            onPress={() => open('personal')}
             style={({ pressed }) => [
               styles.headerButton,
               pressed && styles.pressed,
@@ -217,33 +226,24 @@ export function ProfileScreen({
           <View style={styles.profileCard}>
             <View style={styles.profileIdentity}>
             <View style={styles.avatarContainer}>
-              <Image source={profileImage} style={styles.avatar} />
-              <View style={styles.verifiedBadge}>
-                <AppIcon
-                  color={colors.white}
-                  name="verified"
-                  size={15}
-                  solid
-                  strokeWidth={2}
-                />
-              </View>
+              <ProfileAvatar name={profile?.fullName ?? account?.fullName ?? ''} uri={profile?.photoUrl} size={72} />
             </View>
 
             <View style={styles.profileCopy}>
-              <Text style={styles.profileName}>Munoh Nguchi</Text>
+              <Text style={styles.profileName}>{profile?.fullName ?? account?.fullName ?? ''}</Text>
               <Text numberOfLines={1} style={styles.profileEmail}>
-                munohnguchi334@gmail.com
+                {profile?.email ?? account?.email ?? ''}
               </Text>
               <View style={styles.profileStatusPill}>
-                <View style={styles.profileStatusDot} />
-                <Text style={styles.profileStatusText}>{isRenter ? 'Verified renter' : 'Verified account'}</Text>
+                {/* <View style={styles.profileStatusDot} /> */}
+                <Text style={styles.profileStatusText}>{t(profile?.emailVerified || profile?.phoneVerified ? 'Contact verified' : 'Contact not verified')}</Text>
               </View>
             </View>
 
             <Pressable
               accessibilityLabel="Edit profile"
               accessibilityRole="button"
-              onPress={() => openPlaceholder('Edit profile')}
+              onPress={() => open('personal')}
               style={({ pressed }) => [
                 styles.editButton,
                 pressed && styles.pressed,
@@ -258,8 +258,8 @@ export function ProfileScreen({
             </View>
             <View style={styles.profileSwitchRow}>
               <View style={styles.profileSwitchCopy}>
-                <Text style={styles.profileSwitchTitle}>{activeRolePresentation.label} profile</Text>
-                <Text style={styles.profileSwitchHint}>Use G-Rides in another role.</Text>
+                <Text style={styles.profileSwitchTitle}>{t(`${activeRolePresentation.label} profile`)}</Text>
+                <Text style={styles.profileSwitchHint}>{t('Use G-Rides in another role.')}</Text>
               </View>
               <Pressable
                 accessibilityRole="button"
@@ -268,14 +268,14 @@ export function ProfileScreen({
                 style={({ pressed }) => [styles.profileSwitchButton, pressed && styles.pressed]}
               >
                 <AppIcon name="swap" color={colors.white} size={18} />
-                <Text style={styles.profileSwitchButtonText}>Switch profile</Text>
+                <Text style={styles.profileSwitchButtonText}>{t('Switch profile')}</Text>
               </Pressable>
             </View>
           </View>
 
 
 
-          {!isRenter && <Pressable
+          {activeRole === 'owner' && <Pressable
             accessibilityRole="button"
             onPress={openMyVehicles}
             style={({ pressed }) => [
@@ -308,50 +308,51 @@ export function ProfileScreen({
             </View>
           </Pressable>}
 
-          <Text style={styles.sectionLabel}>Account</Text>
+          <Text style={styles.sectionLabel}>{t('Account')}</Text>
           <View style={styles.menuGroup}>
             <ProfileMenuRow
               icon="profile"
               label="Personal information"
-              onPress={() => openPlaceholder('Personal information')}
+              onPress={() => open('personal')}
               subtitle="Name, phone number and profile photo"
             />
-            <MenuDivider />
+            {!isRenter && <><MenuDivider />
             <ProfileMenuRow
               icon="verified"
               label="Identity verification"
               onPress={() => openPlaceholder('Identity verification')}
-              subtitle="Your account is verified"
-              value="Verified"
+              subtitle="Identity documents have not been reviewed"
+              value="Not submitted"
             />
-            {isRenter && <>
+            </>}
+            {(isRenter || activeRole === 'driver') && <>
               <MenuDivider />
               <ProfileMenuRow
                 icon="license"
                 label="Driving licence"
-                onPress={() => openPlaceholder('Driving licence')}
-                subtitle="Your licence and rental documents"
+                onPress={() => setLicenceVisible(true)}
+                subtitle={licence ? licenceLabels[licence.status] : 'Upload photos or a PDF'}
               />
             </>}
             <MenuDivider />
             <ProfileMenuRow
               icon="security"
               label="Password & security"
-              onPress={() => openPlaceholder('Password and security')}
-              subtitle="Password, PIN and signed-in devices"
+              onPress={() => open('security')}
+              subtitle="Password and signed-in devices"
             />
             <MenuDivider />
             <ProfileMenuRow
               icon="notification"
               label="Notifications"
-              onPress={() => setNotificationSettingsVisible(true)}
+              onPress={() => open('notifications')}
               subtitle="Choose your notification preferences"
             />
           </View>
 
-          <Text style={styles.sectionLabel}>Preferences</Text>
+          <Text style={styles.sectionLabel}>{t('Preferences')}</Text>
           <View style={styles.menuGroup}>
-            <ProfileMenuRow
+            {activeRole !== 'driver' && <><ProfileMenuRow
               icon="wallet"
               label="Payment methods"
               onPress={() => openPlaceholder('Payment methods')}
@@ -371,16 +372,16 @@ export function ProfileScreen({
               onPress={() => openPlaceholder('Saved locations')}
               subtitle="Your preferred pickup and delivery addresses"
             />
-            <MenuDivider />
+            <MenuDivider /></>}
             <ProfileMenuRow
               icon="language"
-              label="Language and currency"
-              onPress={() => openPlaceholder('Language and currency')}
-              value="English · XAF"
+              label="Language"
+              onPress={() => open('language')}
+              value={language === 'fr' ? 'Français' : 'English'}
             />
           </View>
 
-          <Text style={styles.sectionLabel}>Support</Text>
+          <Text style={styles.sectionLabel}>{t('Support')}</Text>
           <View style={styles.menuGroup}>
             <ProfileMenuRow
               icon="help"
@@ -429,7 +430,7 @@ export function ProfileScreen({
                 name="logout"
                 size={iconSizes.inline}
               />
-              <Text style={styles.logoutText}>Log out</Text>
+              <Text style={styles.logoutText}>{t('Log out')}</Text>
             </Pressable>
           </View>
         </ScrollView>
@@ -448,8 +449,8 @@ export function ProfileScreen({
         unreadMessagesCount={unreadMessagesCount}
       />}
 
-      {notificationSettingsVisible && <NotificationPreferencesSheet preferences={notificationPreferences} onSave={onSaveNotificationPreferences} onClose={() => setNotificationSettingsVisible(false)} />}
 
+      {licenceVisible && <DrivingLicenceSheet onClose={() => setLicenceVisible(false)} onUpdated={setLicence} />}
       <RoleSwitchSheet
         activeRole={activeRole}
         enabledRoles={enabledRoles}
@@ -490,10 +491,9 @@ export function ProfileScreen({
                 strokeWidth={1.8}
               />
             </View>
-            <Text style={styles.logoutTitle}>Log out of G-Rides?</Text>
+            <Text style={styles.logoutTitle}>{t('Log out of G-Rides?')}</Text>
             <Text style={styles.logoutDescription}>
-              You will need to sign in again to access your activities,
-              messages and saved vehicles.
+              {t('You will need to sign in again to access your activities, messages and saved vehicles.')}
             </Text>
             <View style={styles.logoutActions}>
               <Pressable
@@ -504,7 +504,7 @@ export function ProfileScreen({
                   pressed && styles.pressed,
                 ]}
               >
-                <Text style={styles.stayButtonText}>Stay logged in</Text>
+                <Text style={styles.stayButtonText}>{t('Stay logged in')}</Text>
               </Pressable>
               <Pressable
                 accessibilityRole="button"
@@ -514,7 +514,7 @@ export function ProfileScreen({
                   pressed && styles.confirmLogoutPressed,
                 ]}
               >
-                <Text style={styles.confirmLogoutText}>Log out</Text>
+                <Text style={styles.confirmLogoutText}>{t('Log out')}</Text>
               </Pressable>
             </View>
           </View>

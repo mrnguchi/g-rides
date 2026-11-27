@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { PasswordRecoveryLayout } from '../components';
+import { PasswordRecoveryLayout } from '../components/PasswordRecoveryLayout';
 import { colors, fonts } from '../theme';
 
 type PasswordResetSuccessScreenProps = {

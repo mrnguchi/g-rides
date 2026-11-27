@@ -9,6 +9,7 @@ import {
 } from '../theme';
 import type { MainTab } from '../types/navigation';
 import { AppIcon, type AppIconName } from './AppIcon';
+import { useProfile } from '../contexts/ProfileContext';
 
 export type { MainTab } from '../types/navigation';
 
@@ -26,7 +27,7 @@ const tabs: Array<{
   { key: 'home', label: 'Home', icon: 'home' },
   {
     key: 'discover',
-    label: 'Discover',
+    label: 'Explore',
     icon: 'discover',
   },
   {
@@ -62,6 +63,7 @@ export function WorkspaceBottomNavigation<T extends string>({
   tabs: Array<{ key: T; label: string; icon: AppIconName }>;
 }) {
   const insets = useSafeAreaInsets();
+  const { t } = useProfile();
   return (
     <SafeAreaView edges={['bottom']} pointerEvents="box-none" style={styles.safeArea}>
       <View style={[styles.navigation, { transform: [{ translateY: Math.min(6, insets.bottom) }] }]}>
@@ -73,8 +75,8 @@ export function WorkspaceBottomNavigation<T extends string>({
               key={tab.key}
               accessibilityLabel={
                 tab.key === 'messages' && unreadMessagesCount > 0
-                  ? `${tab.label}, ${unreadMessagesCount} unread`
-                  : tab.label
+                  ? `${t(tab.label)}, ${unreadMessagesCount}`
+                  : t(tab.label)
               }
               accessibilityRole="tab"
               accessibilityState={{ selected: active }}
@@ -98,7 +100,7 @@ export function WorkspaceBottomNavigation<T extends string>({
                 )}
               </View>
               {active && <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={[styles.label, styles.activeLabel]}>
-                {tab.label}
+                {t(tab.label)}
               </Text>}
             </Pressable>
           );

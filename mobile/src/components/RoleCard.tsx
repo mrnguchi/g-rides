@@ -1,3 +1,4 @@
+import { androidShadow } from '../theme/androidShadow';
 import type { ImageSourcePropType } from 'react-native';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -97,7 +98,7 @@ const styles = StyleSheet.create({
     },
     shadowOpacity: 0.1,
     shadowRadius: 8,
-    elevation: 4,
+    ...androidShadow(4),
   },
   pressed: {
     opacity: 0.82,
@@ -180,7 +181,7 @@ const styles = StyleSheet.create({
 });
 
 const expandedStyles = StyleSheet.create({
-  card: { backgroundColor: colors.white, borderRadius: 28, shadowColor: colors.primaryDark, shadowOffset: { width: 0, height: 7 }, shadowOpacity: 0.08, shadowRadius: 18, elevation: 4 },
+  card: { backgroundColor: colors.white, borderRadius: 28, shadowColor: colors.primaryDark, shadowOffset: { width: 0, height: 7 }, shadowOpacity: 0.08, shadowRadius: 18, ...androidShadow(4) },
   artwork: { height: 215, borderTopLeftRadius: 28, borderTopRightRadius: 28, overflow: 'hidden', backgroundColor: '#F4F6FC', paddingTop: 12 },
   image: { width: '100%', height: '100%' },
   content: { padding: 22, gap: 14, flexGrow: 1 },

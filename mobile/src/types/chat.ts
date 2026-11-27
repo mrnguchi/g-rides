@@ -13,6 +13,7 @@ export type ChatMessage = {
 };
 
 export type ChatParticipant = {
+  photoUrl?: string | null;
   avatar: ImageSourcePropType;
   id: string;
   isOnline: boolean;

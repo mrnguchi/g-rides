@@ -1,4 +1,9 @@
-import { useState } from 'react';
+import { Alert } from 'react-native';
+import { OwnerBookingPaymentsScreen } from './OwnerBookingPaymentsScreen';
+import { RentalChatScreen } from './RentalChatScreen';
+import { useEffect, useState } from 'react';
+import { useRentals } from '../contexts/RentalContext';
+import { ownerVehicleFleetItem } from '../services/ownerVehicles';
 import { StatusBar } from 'expo-status-bar';
 import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -10,7 +15,6 @@ import type { UserRole } from '../types/user';
 import { OwnerProfileScreen } from './OwnerProfileScreen';
 import type { OwnerProfile } from '../types/ownerProfile';
 import { OwnerDashboardScreen } from './OwnerDashboardScreen';
-import { OwnerEarningsScreen } from './OwnerEarningsScreen';
 import { OwnerFleetScreen } from './OwnerFleetScreen';
 import { OwnerBookingsScreen } from './OwnerBookingsScreen';
 import type { OwnerBooking } from '../constants/mockOwnerBookings';
@@ -19,7 +23,6 @@ import type { FleetEdits, FleetItem } from '../types/fleet';
 import type { UserVehicle } from '../types/vehicle';
 import type { OwnerEarningsPeriod } from '../constants/mockOwnerEarnings';
 import { MessagesScreen } from './MessagesScreen';
-import { ChatScreen } from './ChatScreen';
 import type { ChatConversation } from '../types/chat';
 import { VehicleFormSheet, type VehicleFormValues } from '../components/VehicleFormSheet';
 
@@ -39,47 +42,60 @@ const descriptions: Record<Exclude<OwnerTab, 'profile'>, string> = {
 };
 
 // Navigation foundation only; owner data and operational screens follow next.
-export function OwnerWorkspaceScreen({ enabledRoles, onRoleChange, onLogout, onSaveVehicle, conversations, onReadConversation, onSendMessage, savedVehicles, fleetEdits, onEditVehicle, bookings, onBookingStatusChange, ownerProfile, onOwnerProfileChange }: {
+export function OwnerWorkspaceScreen({ unreadNotificationCount, initialBookingId, bookingFocusKey, onOpenNotifications, enabledRoles, onRoleChange, onLogout, onSaveVehicle, conversations, onRefreshConversations, conversationsLoading, conversationsError, savedVehicles, fleetEdits, onEditVehicle, bookings, onBookingStatusChange, ownerProfile, onOwnerProfileChange }: {
+  unreadNotificationCount?: number;
+  initialBookingId?: string;
+  bookingFocusKey?: number;
+  onOpenNotifications: () => void;
   ownerProfile: OwnerProfile;
   onOwnerProfileChange: (profile: OwnerProfile) => void;
   bookings: OwnerBooking[];
-  onBookingStatusChange: (id: string, status: 'Confirmed' | 'Declined') => void;
+  onBookingStatusChange: (id: string, status: 'Confirmed' | 'Declined') => Promise<void>;
   fleetEdits: Record<string, FleetEdits>;
-  onEditVehicle: (id: string, edits: FleetEdits) => void;
+  onEditVehicle: (id: string, edits: FleetEdits) => Promise<void>;
   savedVehicles: UserVehicle[];
   conversations: ChatConversation[];
-  onReadConversation: (id: string) => void;
-  onSendMessage: (id: string, text: string) => void;
+  onRefreshConversations: () => Promise<void>;
+  conversationsLoading: boolean;
+  conversationsError: string;
   enabledRoles: UserRole[];
   onRoleChange: (role: UserRole) => void;
   onLogout: () => void;
-  onSaveVehicle: (values: VehicleFormValues) => void;
+  onSaveVehicle: (values: VehicleFormValues, onProgress?: (message: string) => void) => Promise<void>;
 }) {
   const [tab, setTab] = useState<OwnerTab>('dashboard');
+  const { ownerVehicles } = useRentals();
   const [showEarnings, setShowEarnings] = useState(false);
   const [dashboardBookingId, setDashboardBookingId] = useState<string>();
+  useEffect(() => { if (initialBookingId) { setDashboardBookingId(initialBookingId); setTab('bookings'); setSelectedVehicle(undefined); setConversationId(undefined); setShowEarnings(false); } }, [initialBookingId, bookingFocusKey]);
   const [earningsPeriod, setEarningsPeriod] = useState<OwnerEarningsPeriod>('month');
   const [showVehicleForm, setShowVehicleForm] = useState(false);
+  const [rentalChatId, setRentalChatId] = useState<string>();
   const [conversationId, setConversationId] = useState<string>();
   const [selectedVehicle, setSelectedVehicle] = useState<FleetItem>();
   const selectedConversation = conversations.find(item => item.id === conversationId);
   const unreadMessagesCount = conversations.reduce((total, item) => total + item.unreadCount, 0);
   const navigation = <WorkspaceBottomNavigation activeTab={tab} onTabPress={next => { setDashboardBookingId(undefined); setTab(next); }} tabs={tabs} unreadMessagesCount={unreadMessagesCount} />;
-  if (selectedConversation) return <ChatScreen key={selectedConversation.id} conversation={selectedConversation} onBack={() => setConversationId(undefined)} onSendMessage={text => onSendMessage(selectedConversation.id, text)} />;
-  if (tab === 'bookings') return <OwnerBookingsScreen initialBookingId={dashboardBookingId} navigation={navigation} bookings={bookings} onStatusChange={onBookingStatusChange} onMessage={id => { onReadConversation(id); setConversationId(id); }} />;
-  if (tab === 'messages') return <MessagesScreen subtitle="Chat with renters, drivers, and support" conversations={conversations} unreadMessagesCount={unreadMessagesCount} bottomNavigation={navigation} onOpenConversation={id => { onReadConversation(id); setConversationId(id); }} />;
-  if (showEarnings) return <OwnerEarningsScreen period={earningsPeriod} onPeriodChange={setEarningsPeriod} onBack={() => setShowEarnings(false)} />;
-  if (selectedVehicle) return <OwnerVehicleDetailsScreen key={selectedVehicle.id} car={{ ...selectedVehicle, ...fleetEdits[selectedVehicle.id] }} onBack={() => setSelectedVehicle(undefined)} onSave={edits => onEditVehicle(selectedVehicle.id, edits)} />;
+  if (rentalChatId) return <RentalChatScreen key={rentalChatId} rentalId={rentalChatId} role="owner" onBack={() => { setDashboardBookingId(rentalChatId); setRentalChatId(undefined); void onRefreshConversations(); }} />;
+  if (selectedConversation) return <RentalChatScreen key={selectedConversation.id} rentalId={selectedConversation.id} role="owner" onBack={() => { setConversationId(undefined); void onRefreshConversations(); }} />;
+  if (tab === 'bookings') return <OwnerBookingsScreen initialBookingId={dashboardBookingId} navigation={navigation} bookings={bookings} onStatusChange={onBookingStatusChange} onMessage={setRentalChatId} />;
+  if (tab === 'messages') return <MessagesScreen subtitle="Your rental conversations" loading={conversationsLoading} error={conversationsError} onRefresh={onRefreshConversations} conversations={conversations} unreadMessagesCount={unreadMessagesCount} bottomNavigation={navigation} onOpenConversation={id => { setConversationId(id); }} />;
+  if (showEarnings) return <OwnerBookingPaymentsScreen onBack={() => setShowEarnings(false)} onOpenBooking={id => { setShowEarnings(false); setDashboardBookingId(id); setTab('bookings'); }} />;
+  if (selectedVehicle) {
+    const submission = ownerVehicles.find(vehicle => vehicle.id === selectedVehicle.id);
+    const car = submission ? ownerVehicleFleetItem(submission) : { ...selectedVehicle, ...fleetEdits[selectedVehicle.id] };
+    return <OwnerVehicleDetailsScreen key={car.id} car={car} onBack={() => setSelectedVehicle(undefined)} onSave={edits => onEditVehicle(car.id, edits)} />;
+  }
   if (tab === 'fleet') return <>
     <OwnerFleetScreen savedVehicles={savedVehicles} edits={fleetEdits} onOpenVehicle={setSelectedVehicle} navigation={navigation} onAddVehicle={() => setShowVehicleForm(true)} />
-    <VehicleFormSheet activeRole="owner" visible={showVehicleForm} onClose={() => setShowVehicleForm(false)} onSave={values => { onSaveVehicle(values); setShowVehicleForm(false); }} />
+    <VehicleFormSheet activeRole="owner" visible={showVehicleForm} onClose={() => setShowVehicleForm(false)} onSave={async (values, progress) => { await onSaveVehicle(values, progress); setShowVehicleForm(false); }} />
   </>;
   if (tab === 'dashboard') return <>
-    <OwnerDashboardScreen bookings={bookings} onOpenBooking={id => { setDashboardBookingId(id); setTab('bookings'); }} profileName={ownerProfile.name} profileImage={ownerProfile.photoUri ? { uri: ownerProfile.photoUri } : undefined} period={earningsPeriod} onPeriodChange={setEarningsPeriod} navigation={navigation} onOpenEarnings={() => setShowEarnings(true)} onOpenFleet={() => setTab('fleet')} onOpenBookings={() => { setDashboardBookingId(undefined); setTab('bookings'); }} onOpenProfile={() => setTab('profile')} onAddVehicle={() => setShowVehicleForm(true)} />
-    <VehicleFormSheet activeRole="owner" visible={showVehicleForm} onClose={() => setShowVehicleForm(false)} onSave={(values) => { onSaveVehicle(values); setShowVehicleForm(false); setTab('fleet'); }} />
+    <OwnerDashboardScreen unreadNotificationCount={unreadNotificationCount} onOpenNotifications={onOpenNotifications} bookings={bookings} onOpenBooking={id => { setDashboardBookingId(id); setTab('bookings'); }} profileName={ownerProfile.name} profileImage={ownerProfile.photoUri ? { uri: ownerProfile.photoUri } : null} period={earningsPeriod} onPeriodChange={setEarningsPeriod} navigation={navigation} onOpenEarnings={() => setShowEarnings(true)} onOpenFleet={() => setTab('fleet')} onOpenBookings={() => { setDashboardBookingId(undefined); setTab('bookings'); }} onOpenProfile={() => setTab('profile')} onAddVehicle={() => setShowVehicleForm(true)} />
+    <VehicleFormSheet activeRole="owner" visible={showVehicleForm} onClose={() => setShowVehicleForm(false)} onSave={async (values, progress) => { await onSaveVehicle(values, progress); setShowVehicleForm(false); setTab('fleet'); }} />
   </>;
   if (tab === 'profile') {
-    return <OwnerProfileScreen profile={ownerProfile} onChange={onOwnerProfileChange} enabledRoles={enabledRoles} onRoleChange={onRoleChange} onLogout={onLogout} navigation={navigation} onSupport={() => { onReadConversation('owner-chat-support'); setConversationId('owner-chat-support'); }} />;
+    return <OwnerProfileScreen profile={ownerProfile} onChange={onOwnerProfileChange} enabledRoles={enabledRoles} onRoleChange={onRoleChange} onLogout={onLogout} navigation={navigation} onSupport={() => Alert.alert('Support', 'Support chat is not available yet.')} />;
   }
   const selected = tabs.find(item => item.key === tab)!;
   return <View style={styles.screen}>

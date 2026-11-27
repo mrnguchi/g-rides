@@ -1,24 +1,34 @@
-import { useEffect, useRef, useState } from 'react';
-import type { NativeSyntheticEvent, TextInputKeyPressEventData } from 'react-native';
+import { AuthIllustration } from '../components/AuthIllustration';
+import type { TextInputInstance } from 'react-native';
+import { useEffect, useRef, useState } from "react";
 import {
   Pressable,
+  Keyboard,
+  Platform,
   StyleSheet,
   Text,
   TextInput,
   View,
-} from 'react-native';
+} from "react-native";
 
-import { PasswordRecoveryLayout } from '../components';
-import { colors, fonts } from '../theme';
+import { PasswordRecoveryLayout } from "../components/PasswordRecoveryLayout";
+import { colors, fonts } from "../theme";
+import { useAuthAction } from "../hooks/useAuthAction";
+import type { Channel } from "../services/auth";
+import { AUTH_KEYBOARD_TOOLBAR_ID } from "../components/AuthKeyboardToolbar";
 
-const CODE_LENGTH = 4;
-const RESEND_DELAY_SECONDS = 30;
+const CODE_LENGTH = 6;
+const RESEND_DELAY_SECONDS = 60;
 
 type VerifyCodeScreenProps = {
   identifier: string;
   onBack?: () => void;
-  onResend?: (identifier: string) => void;
-  onVerify?: (code: string) => void;
+  onResend: (channel?: Channel) => Promise<void>;
+  onVerify: (code: string) => Promise<void> | void;
+  signup?: boolean;
+  channel: Channel;
+  challengeId?: string;
+  resendDelay?: number;
 };
 
 export function VerifyCodeScreen({
@@ -26,14 +36,23 @@ export function VerifyCodeScreen({
   onBack,
   onResend,
   onVerify,
+  signup = false,
+  channel,
+  challengeId,
+  resendDelay = RESEND_DELAY_SECONDS,
 }: VerifyCodeScreenProps) {
-  const [digits, setDigits] = useState(() => Array(CODE_LENGTH).fill(''));
-  const [resendSeconds, setResendSeconds] = useState(RESEND_DELAY_SECONDS);
-  const inputRefs = useRef<Array<TextInput | null>>([]);
-  const code = digits.join('');
-  const deliveryMethod = identifier.includes('@')
-    ? 'email address'
-    : 'phone number';
+  const [code, setCode] = useState("");
+  const [focused, setFocused] = useState(false);
+  const inputRef = useRef<TextInputInstance>(null);
+  const [resendSeconds, setResendSeconds] = useState(
+    challengeId ? resendDelay : 0,
+  );
+  const action = useAuthAction();
+  useEffect(() => {
+    setCode("");
+    setResendSeconds(challengeId ? resendDelay : 0);
+  }, [challengeId, resendDelay]);
+  const resendDisabled = action.busy || resendSeconds > 0;
 
   useEffect(() => {
     if (resendSeconds === 0) return;
@@ -45,111 +64,127 @@ export function VerifyCodeScreen({
     return () => clearTimeout(timer);
   }, [resendSeconds]);
 
-  const handleDigitChange = (value: string, index: number) => {
-    const enteredDigits = value.replace(/\D/g, '').slice(0, CODE_LENGTH);
+  const handleCodeChange = (value: string) => {
+    const next = value.replace(/\D/g, "").slice(0, CODE_LENGTH);
+    setCode(next);
+    if (next.length === CODE_LENGTH) Keyboard.dismiss();
+  };
 
-    if (!enteredDigits) {
-      setDigits((currentDigits) => {
-        const nextDigits = [...currentDigits];
-        nextDigits[index] = '';
-        return nextDigits;
-      });
-      return;
-    }
-
-    setDigits((currentDigits) => {
-      const nextDigits = [...currentDigits];
-      enteredDigits.split('').forEach((digit, offset) => {
-        const targetIndex = index + offset;
-        if (targetIndex < CODE_LENGTH) nextDigits[targetIndex] = digit;
-      });
-      return nextDigits;
+  const handleResend = (channel?: Channel) => {
+    if (resendSeconds > 0 || action.busy) return;
+    void action.run(async () => {
+      await onResend(channel);
+      setCode("");
+      setResendSeconds(resendDelay);
+      inputRef.current?.focus();
     });
-
-    const nextIndex = Math.min(index + enteredDigits.length, CODE_LENGTH - 1);
-    if (index + enteredDigits.length >= CODE_LENGTH) {
-      inputRefs.current[CODE_LENGTH - 1]?.blur();
-    } else {
-      inputRefs.current[nextIndex]?.focus();
-    }
-  };
-
-  const handleKeyPress = (
-    event: NativeSyntheticEvent<TextInputKeyPressEventData>,
-    index: number,
-  ) => {
-    if (event.nativeEvent.key === 'Backspace' && !digits[index] && index > 0) {
-      inputRefs.current[index - 1]?.focus();
-    }
-  };
-
-  const handleResend = () => {
-    if (resendSeconds > 0) return;
-
-    setDigits(Array(CODE_LENGTH).fill(''));
-    setResendSeconds(RESEND_DELAY_SECONDS);
-    inputRefs.current[0]?.focus();
-    onResend?.(identifier);
   };
 
   return (
     <PasswordRecoveryLayout
-      actionDisabled={code.length !== CODE_LENGTH}
-      actionLabel="Verify"
+      actionDisabled={
+        code.length !== CODE_LENGTH || action.busy || !challengeId
+      }
+      actionLabel={
+        action.busy ? "Please wait…" : signup ? "Verify" : "Continue"
+      }
       contentStyle={styles.content}
-      onAction={() => onVerify?.(code)}
+      onAction={() => action.run(() => onVerify(code))}
       onBack={onBack}
     >
       <View style={styles.verificationContent}>
+        {!signup && <AuthIllustration kind="password" />}
         <Text style={styles.title}>Verify code</Text>
         <Text style={styles.description}>
-          Please enter the code we just sent to{`\n`}this {deliveryMethod}
+          {signup
+            ? "Enter your six-digit verification code."
+            : "If this contact is verified on your account, you will receive a six-digit code."}
         </Text>
         <Text style={styles.identifier}>{identifier}</Text>
 
-        <View accessibilityLabel="Four-digit verification code" style={styles.codeRow}>
-          {digits.map((digit, index) => (
-            <TextInput
-              key={index}
-              ref={(input) => {
-                inputRefs.current[index] = input;
-              }}
-              accessibilityLabel={`Verification code digit ${index + 1}`}
-              autoComplete="one-time-code"
-              caretHidden
-              keyboardType="number-pad"
-              maxLength={CODE_LENGTH}
-              onChangeText={(value) => handleDigitChange(value, index)}
-              onKeyPress={(event) => handleKeyPress(event, index)}
-              selectTextOnFocus
-              style={[styles.codeInput, digit && styles.codeInputFilled]}
-              textContentType="oneTimeCode"
-              value={digit}
-            />
-          ))}
+        <View style={styles.codeRow}>
+          <View
+            pointerEvents="none"
+            accessible={false}
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            style={styles.codeBoxes}
+          >
+            {Array.from({ length: CODE_LENGTH }, (_, index) => (
+              <View
+                key={index}
+                style={[
+                  styles.codeInput,
+                  !!code[index] && styles.codeInputFilled,
+                  focused &&
+                    index === Math.min(code.length, CODE_LENGTH - 1) &&
+                    styles.codeInputFocused,
+                ]}
+              >
+                <Text style={styles.codeDigit}>{code[index] ?? ""}</Text>
+              </View>
+            ))}
+          </View>
+          {/* One native field preserves full-code paste, autofill, and normal backspace behavior. */}
+          <TextInput
+            ref={inputRef}
+            accessibilityLabel="Six-digit verification code"
+            accessibilityHint="Enter or paste your code. Tap again to replace it."
+            autoComplete={
+              Platform.OS === "android" ? "sms-otp" : "one-time-code"
+            }
+            textContentType="oneTimeCode"
+            inputAccessoryViewID={
+              Platform.OS === "ios" ? AUTH_KEYBOARD_TOOLBAR_ID : undefined
+            }
+            keyboardType="number-pad"
+            returnKeyType="done"
+            onSubmitEditing={Keyboard.dismiss}
+            autoCorrect={false}
+            spellCheck={false}
+            caretHidden
+            selectionColor="transparent"
+            selectTextOnFocus
+            editable={!action.busy}
+            onFocus={() => setFocused(true)}
+            onBlur={() => setFocused(false)}
+            onChangeText={handleCodeChange}
+            style={styles.nativeCodeInput}
+            value={code}
+          />
         </View>
 
         <View style={styles.resendContainer}>
           <Text style={styles.resendPrompt}>Didn’t receive OTP?</Text>
           <Pressable
             accessibilityRole="button"
-            accessibilityState={{ disabled: resendSeconds > 0 }}
-            disabled={resendSeconds > 0}
+            accessibilityState={{ disabled: resendDisabled }}
+            disabled={resendDisabled}
             hitSlop={10}
-            onPress={handleResend}
+            onPress={() => handleResend()}
           >
             <Text
               style={[
                 styles.resendText,
-                resendSeconds > 0 && styles.resendTextDisabled,
+                resendDisabled && styles.resendTextDisabled,
               ]}
             >
               {resendSeconds > 0
-                ? `Resend code in 0:${String(resendSeconds).padStart(2, '0')}`
-                : 'Resend code'}
+                ? `Resend code in 0:${String(resendSeconds).padStart(2, "0")}`
+                : challengeId
+                  ? "Resend code"
+                  : "Send code"}
             </Text>
           </Pressable>
         </View>
+        {!!action.error && (
+          <Text
+            accessibilityRole="alert"
+            style={{ color: colors.error, marginTop: 16, textAlign: "center" }}
+          >
+            {action.error}
+          </Text>
+        )}
       </View>
     </PasswordRecoveryLayout>
   );
@@ -160,15 +195,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: 22,
   },
   verificationContent: {
-    alignItems: 'center',
-    paddingTop: 84,
+    alignItems: "center",
+    paddingTop: 24,
   },
   title: {
     color: colors.textPrimary,
     fontFamily: fonts.bold,
     fontSize: 27,
-    fontWeight: '700',
-    textAlign: 'center',
+    fontWeight: "700",
+    textAlign: "center",
   },
   description: {
     color: colors.textSecondary,
@@ -176,44 +211,62 @@ const styles = StyleSheet.create({
     fontSize: 15,
     lineHeight: 20,
     marginTop: 12,
-    textAlign: 'center',
+    textAlign: "center",
   },
   identifier: {
     color: colors.primaryBrandBlue,
     fontFamily: fonts.semiBold,
     fontSize: 16,
-    fontWeight: '600',
+    fontWeight: "600",
     marginTop: 4,
-    textAlign: 'center',
+    textAlign: "center",
   },
   codeRow: {
-    width: '100%',
-    flexDirection: 'row',
-    justifyContent: 'center',
-    gap: 16,
-    marginTop: 70,
+    width: "100%",
+    marginTop: 32,
+    height: 52,
+  },
+  codeBoxes: {
+    flex: 1,
+    flexDirection: "row",
+    justifyContent: "center",
+    gap: 8,
   },
   codeInput: {
-    width: 59,
-    height: 48,
-    borderWidth: 1,
-    borderColor: colors.borderGray,
-    borderRadius: 8,
+    flex: 1,
+    maxWidth: 48,
+    height: 52,
+    borderRadius: 26,
+    backgroundColor: colors.backgroundLight,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  codeDigit: {
     color: colors.textPrimary,
-    backgroundColor: colors.surfaceGray,
     fontFamily: fonts.medium,
     fontSize: 16,
-    fontWeight: '500',
+    fontWeight: "500",
     padding: 0,
-    textAlign: 'center',
+    textAlign: "center",
   },
+  nativeCodeInput: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    color: "transparent",
+    backgroundColor: "transparent",
+    fontSize: 16,
+    padding: 0,
+  },
+  codeInputFocused: { backgroundColor: colors.primaryBrandBlue + '12' },
   codeInputFilled: {
-    borderColor: colors.primaryBrandBlue,
-    backgroundColor: colors.white,
+    backgroundColor: colors.primaryBrandBlue + '08',
   },
   resendContainer: {
-    alignItems: 'center',
-    marginTop: 66,
+    alignItems: "center",
+    marginTop: 28,
   },
   resendPrompt: {
     color: colors.textSecondary,
@@ -224,7 +277,7 @@ const styles = StyleSheet.create({
     color: colors.primaryBrandBlue,
     fontFamily: fonts.semiBold,
     fontSize: 15,
-    fontWeight: '600',
+    fontWeight: "600",
     marginTop: 8,
   },
   resendTextDisabled: {

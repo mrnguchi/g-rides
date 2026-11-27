@@ -1,3 +1,4 @@
+import type { ViewInstance } from 'react-native';
 import { useEffect, useRef, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
@@ -6,8 +7,8 @@ import { OWNER_EARNINGS_PERIODS, getOwnerEarningsPeriod, type OwnerEarningsPerio
 import { colors, fonts, shadows } from '../theme';
 import { AppIcon } from './AppIcon';
 
-export function EarningsPeriodPicker({ value, onChange, inverted = false }: { value: OwnerEarningsPeriod; onChange: (period: OwnerEarningsPeriod) => void; inverted?: boolean }) {
-  const trigger = useRef<View>(null);
+export function EarningsPeriodPicker({ value, onChange, inverted = false, compact = false }: { value: OwnerEarningsPeriod; onChange: (period: OwnerEarningsPeriod) => void; inverted?: boolean; compact?: boolean }) {
+  const trigger = useRef<ViewInstance>(null);
   const [anchor, setAnchor] = useState<{ x: number; bottom: number }>();
   const { width, height } = useWindowDimensions();
   useEffect(() => setAnchor(undefined), [width, height]);
@@ -17,7 +18,7 @@ export function EarningsPeriodPicker({ value, onChange, inverted = false }: { va
   const close = () => setAnchor(undefined);
   return <>
     <Pressable ref={trigger} accessibilityRole="button" accessibilityLabel={`${getOwnerEarningsPeriod(value).heading}. Change timeframe`} accessibilityState={{ expanded: !!anchor }} onPress={() => trigger.current?.measureInWindow((x, y, _w, h) => setAnchor({ x, bottom: y + h + 8 }))} style={styles.trigger}>
-      <Text style={[styles.caption, inverted && { color: '#CBD5E1' }]}>{getOwnerEarningsPeriod(value).heading.toUpperCase()}</Text>
+      <Text style={[styles.caption, compact && { fontSize: 13, letterSpacing: 0 }, inverted && { color: '#CBD5E1' }]}>{compact ? getOwnerEarningsPeriod(value).heading : getOwnerEarningsPeriod(value).heading.toUpperCase()}</Text>
       <View style={{ transform: [{ rotate: anchor ? '-90deg' : '90deg' }] }}><AppIcon name="chevronRight" size={17} color={inverted ? colors.white : colors.primaryBrandBlue} /></View>
     </Pressable>
     <Modal transparent visible={!!anchor} animationType="fade" onRequestClose={close}>

@@ -1,3 +1,4 @@
+import { androidShadow } from '../theme/androidShadow';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {
   Image,
@@ -176,7 +177,7 @@ const styles = StyleSheet.create({
     },
     shadowOpacity: 0.08,
     shadowRadius: 7,
-    elevation: 3,
+    ...androidShadow(3),
   },
   infoLabel: {
     color: colors.textSecondary,
@@ -257,7 +258,7 @@ const styles = StyleSheet.create({
     },
     shadowOpacity: 0.08,
     shadowRadius: 7,
-    elevation: 3,
+    ...androidShadow(3),
   },
   policyIconContainer: {
     width: 34,

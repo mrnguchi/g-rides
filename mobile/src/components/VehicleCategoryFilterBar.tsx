@@ -1,3 +1,4 @@
+import { androidShadow } from '../theme/androidShadow';
 import {
   Image,
   Pressable,
@@ -102,7 +103,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.08,
     shadowRadius: 5,
-    elevation: 3,
+    ...androidShadow(3),
   },
   activeCategoryChip: {
     borderColor: colors.primaryBrandBlue,

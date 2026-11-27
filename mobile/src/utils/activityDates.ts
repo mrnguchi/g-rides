@@ -24,3 +24,21 @@ export function activityDateKey(value: string): string {
   if (!date) return 'undated';
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 }
+
+export function formatActivityDate(value: string): string {
+  const date = parseActivityDate(value);
+  if (!date) return 'Date to be confirmed';
+  return `${date.getDate()} ${months[date.getMonth()].replace(/^./, letter => letter.toUpperCase())} ${date.getFullYear()}`;
+}
+
+export function formatActivityDateRange(start: string, end: string): string {
+  const first = parseActivityDate(start);
+  const last = parseActivityDate(end);
+  if (!first || !last) return 'Dates to be confirmed';
+  if (activityDateKey(start) === activityDateKey(end)) return formatActivityDate(start);
+  if (first.getFullYear() === last.getFullYear()) {
+    if (first.getMonth() === last.getMonth()) return `${first.getDate()}–${formatActivityDate(end)}`;
+    return `${formatActivityDate(start).replace(/ \d{4}$/, '')} – ${formatActivityDate(end)}`;
+  }
+  return `${formatActivityDate(start)} – ${formatActivityDate(end)}`;
+}

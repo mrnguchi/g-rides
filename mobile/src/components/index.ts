@@ -1,5 +1,6 @@
 export { AuthScreenLayout } from './AuthScreenLayout';
 export { AppIcon, type AppIconName } from './AppIcon';
+export { CircleLoader } from './CircleLoader';
 export { AuthTextField } from './AuthTextField';
 export { BackButton } from './BackButton';
 export { BookingRequestSheet } from './BookingRequestSheet';

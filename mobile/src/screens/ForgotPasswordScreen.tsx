@@ -1,24 +1,22 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { AuthIllustration } from '../components/AuthIllustration';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { AuthTextField, PasswordRecoveryLayout } from '../components';
+import { AuthTextField } from '../components/AuthTextField';
+import { PasswordRecoveryLayout } from '../components/PasswordRecoveryLayout';
 import { colors, fonts } from '../theme';
+import { useAuthAction } from '../hooks/useAuthAction';
+import { normalizeIdentifier, normalizePhone } from '../utils/authInput';
 
 type ForgotPasswordScreenProps = {
   onBack?: () => void;
-  onContinue?: (identifier: string) => void;
+  onContinue: (identifier: string) => Promise<void>;
 };
 
 function isValidIdentifier(value: string) {
   const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  const phonePattern = /^\+?[\d\s().-]+$/;
-  const phoneDigits = value.replace(/\D/g, '');
-
-  return (
-    emailPattern.test(value) ||
-    (phonePattern.test(value) && phoneDigits.length >= 8 && phoneDigits.length <= 15)
-  );
+  if (value.includes('@')) return emailPattern.test(value);
+  try { normalizePhone(value); return true; } catch { return false; }
 }
 
 export function ForgotPasswordScreen({
@@ -27,6 +25,7 @@ export function ForgotPasswordScreen({
 }: ForgotPasswordScreenProps) {
   const [identifier, setIdentifier] = useState('');
   const [error, setError] = useState('');
+  const action = useAuthAction();
 
   const handleContinue = () => {
     const normalizedIdentifier = identifier.trim();
@@ -37,23 +36,18 @@ export function ForgotPasswordScreen({
     }
 
     setError('');
-    onContinue?.(normalizedIdentifier);
+    void action.run(() => onContinue(normalizeIdentifier(normalizedIdentifier)));
   };
 
   return (
     <PasswordRecoveryLayout
-      actionLabel="Send code"
+      actionLabel={action.busy ? 'Sending…' : 'Send code'}
+      actionDisabled={action.busy}
       onAction={handleContinue}
       onBack={onBack}
     >
       <View style={styles.copy}>
-        <View style={styles.iconContainer}>
-          <Ionicons
-            color={colors.primaryBrandBlue}
-            name="lock-closed-outline"
-            size={27}
-          />
-        </View>
+        <AuthIllustration kind="password" />
         <Text style={styles.title}>Forgot password?</Text>
         <Text style={styles.description}>
           Enter the email address or phone number linked to your account. We’ll
@@ -67,7 +61,7 @@ export function ForgotPasswordScreen({
           autoComplete="email"
           autoCorrect={false}
           keyboardType="email-address"
-          label="Email or Phone"
+          label="Email or phone"
           onChangeText={(value) => {
             setIdentifier(value);
             if (error) setError('');
@@ -76,9 +70,11 @@ export function ForgotPasswordScreen({
           placeholder="Enter your email or phone"
           returnKeyType="send"
           textContentType="username"
+          editable={!action.busy}
           value={identifier}
         />
-        {!!error && <Text style={styles.error}>{error}</Text>}
+        <Text style={styles.contactHint}>Cameroon phone numbers use +237 automatically.</Text>
+        {!!(error || action.error) && <Text accessibilityRole="alert" style={styles.error}>{error || action.error}</Text>}
       </View>
     </PasswordRecoveryLayout>
   );
@@ -88,15 +84,6 @@ const styles = StyleSheet.create({
   copy: {
     alignItems: 'center',
     marginTop: 20,
-  },
-  iconContainer: {
-    width: 58,
-    height: 58,
-    borderRadius: 29,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.surfaceGray,
-    marginBottom: 24,
   },
   title: {
     color: colors.textPrimary,
@@ -115,8 +102,9 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   form: {
-    marginTop: 48,
+    marginTop: 28,
   },
+  contactHint: {fontFamily:fonts.regular,fontSize:11,lineHeight:17,color:colors.textSecondary,marginTop:-6,marginBottom:16},
   error: {
     color: colors.error,
     fontFamily: fonts.regular,

@@ -59,7 +59,7 @@ Registration example (use your own test details):
 - Registration returns 201 with `status: verification_required`, a short-lived `registrationToken`, `challengeId`, `channel`, `expiresAt`, and `resendAfterSeconds`.
 - Six-digit codes expire after ten minutes and allow five attempts. Resend invalidates earlier signup codes, including codes issued through the other channel. The registration token is never accepted as an access token.
 - Password login to a pending account returns a new registration token. Call resend to receive a fresh code. This also resumes an expired pending registration for someone who knows its password.
-- Successful verification activates the account and renter membership only. Owner/driver membership remains pending. Role approval endpoints and authorization on future business routes must enforce active memberships.
+- Every signup includes renter membership, even when the requested workspace is owner or driver. Successful verification activates the account and renter membership only. Owner/driver membership remains pending, so approval never blocks browsing or renting. Explicitly restricted renter memberships are not reactivated. Role approval endpoints and business routes must enforce active memberships.
 
 ## Sessions
 

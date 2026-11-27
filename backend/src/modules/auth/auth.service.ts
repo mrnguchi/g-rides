@@ -52,7 +52,14 @@ export class AuthService {
             email: input.email ?? null,
             phone: input.phone ?? null,
             password_credentials: { create: { password_hash: passwordHash } },
-            user_roles: { create: { role: input.role } },
+            // Renting is available after verification; specialist workspaces
+            // retain their own approval process.
+            user_roles: {
+              create:
+                input.role === 'renter'
+                  ? [{ role: 'renter' }]
+                  : [{ role: 'renter' }, { role: input.role }],
+            },
           },
         });
       })
@@ -170,6 +177,16 @@ export class AuthService {
             ? { email_verified_at: new Date() }
             : { phone_verified_at: new Date() }),
         },
+      });
+      await tx.user_roles.upsert({
+        where: { user_id_role: { user_id: user.id, role: 'renter' } },
+        create: {
+          user_id: user.id,
+          role: 'renter',
+          status: 'active',
+          granted_at: new Date(),
+        },
+        update: {},
       });
       await tx.user_roles.updateMany({
         where: { user_id: user.id, role: 'renter', status: 'pending' },

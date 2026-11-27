@@ -1,9 +1,11 @@
+import { androidShadow } from '../theme/androidShadow';
+import { CircleLoader } from './CircleLoader';
+import { searchPlaces, reversePlace } from '../services/openMapServices';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Location from 'expo-location';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
   Keyboard,
   Modal,
   Platform,
@@ -20,7 +22,7 @@ import MapView, {
   Marker,
   PROVIDER_GOOGLE,
   type MapStyleElement,
-} from 'react-native-maps';
+} from './OpenMap';
 import {
   initialWindowMetrics,
   useSafeAreaInsets,
@@ -335,10 +337,10 @@ export function NearbyCarsMap({
       const regionBiasedQuery = queryIncludesCountry
         ? query
         : `${query}, Cameroon`;
-      let results = await Location.geocodeAsync(regionBiasedQuery);
+      let results = await searchPlaces(regionBiasedQuery);
 
       if (!results.length && !queryIncludesCountry) {
-        results = await Location.geocodeAsync(query);
+        results = await searchPlaces(query);
       }
 
       if (requestId !== geocodeRequestIdRef.current) return;
@@ -555,7 +557,7 @@ export function NearbyCarsMap({
                   ]}
                 >
                   {isSearchingLocation ? (
-                    <ActivityIndicator color={colors.white} size="small" />
+                    <CircleLoader color={colors.white} size={22} accessibilityLabel="Finding location" />
                   ) : (
                     <Ionicons color={colors.white} name="search" size={18} />
                   )}
@@ -695,7 +697,7 @@ const styles = StyleSheet.create({
     },
     shadowOpacity: 0.12,
     shadowRadius: 5,
-    elevation: 3,
+    ...androidShadow(3),
   },
   mapGestureHintText: {
     color: colors.primaryBrandBlue,
@@ -721,7 +723,7 @@ const styles = StyleSheet.create({
     },
     shadowOpacity: 0.15,
     shadowRadius: 6,
-    elevation: 4,
+    ...androidShadow(4),
   },
   finishMapButtonText: {
     color: colors.primaryBrandBlue,
@@ -748,7 +750,7 @@ const styles = StyleSheet.create({
     },
     shadowOpacity: 0.12,
     shadowRadius: 8,
-    elevation: 4,
+    ...androidShadow(4),
   },
   summaryTitle: {
     color: colors.textPrimary,
@@ -801,7 +803,7 @@ const styles = StyleSheet.create({
     },
     shadowOpacity: 0.06,
     shadowRadius: 5,
-    elevation: 2,
+    ...androidShadow(2),
   },
   fullMapTitleContainer: {
     flex: 1,
@@ -849,7 +851,7 @@ const styles = StyleSheet.create({
     },
     shadowOpacity: 0.15,
     shadowRadius: 12,
-    elevation: 7,
+    ...androidShadow(7),
   },
   locationSearchInput: {
     flex: 1,
@@ -885,7 +887,7 @@ const styles = StyleSheet.create({
     },
     shadowOpacity: 0.08,
     shadowRadius: 5,
-    elevation: 3,
+    ...androidShadow(3),
   },
   locationSearchErrorText: {
     flex: 1,
@@ -920,7 +922,7 @@ const styles = StyleSheet.create({
     },
     shadowOpacity: 0.1,
     shadowRadius: 5,
-    elevation: 3,
+    ...androidShadow(3),
   },
   activeFullMapFilterChip: {
     borderColor: colors.primaryBrandBlue,
@@ -958,7 +960,7 @@ const styles = StyleSheet.create({
     },
     shadowOpacity: 0.12,
     shadowRadius: 9,
-    elevation: 5,
+    ...androidShadow(5),
   },
   fullMapEmptyIcon: {
     width: 42,
@@ -999,6 +1001,6 @@ const styles = StyleSheet.create({
     },
     shadowOpacity: 0.17,
     shadowRadius: 8,
-    elevation: 6,
+    ...androidShadow(6),
   },
 });

@@ -4,6 +4,7 @@ import {
   BellNotification,
   BellNotificationSolid,
   CalendarCheck,
+  Check,
   ChatBubble,
   ChatBubbleQuestion,
   ChatBubbleSolid,
@@ -45,6 +46,7 @@ export type AppIconName =
   | 'arrowUpRight'
   | 'bookings'
   | 'chevronRight'
+  | 'check'
   | 'close'
   | 'creditCard'
   | 'discover'
@@ -90,6 +92,7 @@ const icons: Record<Exclude<AppIconName, 'vehicle' | 'profile' | 'license' | 've
   arrowUpRight: ArrowUpRight,
   bookings: CalendarCheck,
   chevronRight: NavArrowRight,
+  check: Check,
   close: Xmark,
   creditCard: CreditCard,
   discover: Search,

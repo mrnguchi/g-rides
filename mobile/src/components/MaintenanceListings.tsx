@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { FlatList, Image, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GarageDetailScreen } from '../screens/GarageDetailScreen';
@@ -13,7 +13,7 @@ const serviceLabels: Record<MaintenanceServiceType, string> = {
 };
 const areas = ['All areas', ...new Set(MOCK_MAINTENANCE_PROVIDERS.flatMap(provider => provider.serviceAreas))];
 
-export function MaintenanceListings() {
+export function MaintenanceListings({ afterSearch }: { afterSearch?: ReactNode } = {}) {
   const insets = useSafeAreaInsets();
   const [query, setQuery] = useState('');
   const [service, setService] = useState<MaintenanceServiceType>();
@@ -28,6 +28,7 @@ export function MaintenanceListings() {
   const close = () => setSelected(undefined);
   return <View style={s.root}>
     <View style={s.searchRow}><View style={s.search}><AppIcon name="discover" size={21} color={colors.textSecondary} /><TextInput accessibilityLabel="Search garages, services or areas" placeholder="Search garages or services" placeholderTextColor={colors.textSecondary} value={query} onChangeText={setQuery} autoCapitalize="none" autoCorrect={false} returnKeyType="search" style={s.input} />{!!query && <Pressable accessibilityRole="button" accessibilityLabel="Clear garage search" hitSlop={8} onPress={() => setQuery('')}><AppIcon name="close" size={18} /></Pressable>}</View><Pressable accessibilityRole="button" accessibilityLabel="Filter garages by area" accessibilityState={{ expanded: filtersOpen }} onPress={() => setFiltersOpen(!filtersOpen)} style={[s.filter, (filtersOpen || area !== 'All areas') && s.selectedChip]}><Image source={require('../../assets/images/filter.png')} style={s.filterIcon} /></Pressable></View>
+    {afterSearch}
     <FlatList data={garages} keyExtractor={item => item.id} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={[s.list, { paddingBottom: 120 + insets.bottom }]}
       ListHeaderComponent={<>
         {filtersOpen && <View style={s.areaBlock}><Text style={s.label}>Service area</Text><View style={s.chips}>{areas.map(value => <Pressable key={value} accessibilityRole="button" accessibilityState={{ selected: value === area }} onPress={() => setArea(value)} style={[s.chip, value === area && s.selectedChip]}><Text style={[s.chipText, value === area && s.blue]}>{value}</Text></Pressable>)}</View></View>}

@@ -1,17 +1,18 @@
 import { useState } from 'react';
-import { Image, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Alert, Image, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppIcon, type AppIconName } from '../components/AppIcon';
 import { WorkspaceBottomNavigation } from '../components/HomeBottomNavigation';
 import { RoleSwitchSheet } from '../components/RoleSwitchSheet';
 import { ProfileLogoutFooter } from '../components/ProfileLogoutFooter';
+import { ProfileScreen } from './ProfileScreen';
+import { useProfile } from '../contexts/ProfileContext';
+import { ProfileAvatar } from '../components/ProfileAvatar';
 import { colors, fonts, layout, shadows, surfaces } from '../theme';
 import type { UserRole } from '../types/user';
-import type { ChatConversation } from '../types/chat';
 import { MOCK_HOME_VEHICLES } from '../constants/mockVehicles';
 import { DriverVehicleScreen, type DriverAssignment } from './DriverVehicleScreen';
-import { ChatScreen } from './ChatScreen';
 
 type Tab = 'home' | 'vehicle' | 'profile';
 type Trip = { id: string; customer: string; date: string; pickup: string; destination: string; status: 'Scheduled' | 'Arrived' | 'In progress' | 'Completed' };
@@ -20,18 +21,12 @@ const tabs: { key: Tab; label: string; icon: AppIconName }[] = [
   { key: 'vehicle', label: 'My Vehicle', icon: 'vehicle' },
   { key: 'profile', label: 'Profile', icon: 'profile' },
 ];
-const carImage = require('../../assets/images/cars/toyota/Yaris/yaris 2010.png');
+const carImage = require('../../assets/images/cars/toyota/Yaris/toyota--yaris--2010.png');
 // The same assigned Yaris appears in Home and My Vehicle for this UI preview.
 const assignment: DriverAssignment = {
   vehicle: MOCK_HOME_VEHICLES[0],
   ownerName: 'Alex M.',
   handoverLocation: MOCK_HOME_VEHICLES[0].rentalTerms?.pickupLocation,
-};
-const ownerConversation: ChatConversation = {
-  id: 'driver-assigned-owner', unreadCount: 0, bookingLabel: 'Assigned vehicle',
-  vehicle: assignment.vehicle,
-  participant: { id: 'driver-vehicle-owner', name: assignment.ownerName, role: 'Car owner', isOnline: false, avatar: require('../../assets/images/10007.png') },
-  messages: [],
 };
 // UI fixtures only. Assignments and trip updates will come from the service later.
 function initialTrips(): Trip[] {
@@ -44,7 +39,8 @@ function initialTrips(): Trip[] {
 }
 const tripTime = (trip: Trip) => new Date(trip.date).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
-export function DriverWorkspaceScreen({ enabledRoles, onRoleChange, onLogout }: { enabledRoles: UserRole[]; onRoleChange: (role: UserRole) => void; onLogout: () => void }) {
+export function DriverWorkspaceScreen({ accountName = 'Driver', enabledRoles, onRoleChange, onLogout }: { accountName?: string; enabledRoles: UserRole[]; onRoleChange: (role: UserRole) => void; onLogout: () => void }) {
+  const { profile } = useProfile();
   const insets = useSafeAreaInsets();
   const [tab, setTab] = useState<Tab>('home');
   const [available, setAvailable] = useState(true);
@@ -52,8 +48,6 @@ export function DriverWorkspaceScreen({ enabledRoles, onRoleChange, onLogout }: 
   const [selectedId, setSelectedId] = useState<string>();
   const [panel, setPanel] = useState<'notifications' | 'all' | 'trip' | undefined>();
   const [switching, setSwitching] = useState(false);
-  const [chatOpen, setChatOpen] = useState(false);
-  const [conversation, setConversation] = useState<ChatConversation>(ownerConversation);
   const selected = trips.find(trip => trip.id === selectedId);
   const remaining = trips.filter(trip => trip.status !== 'Completed');
   const next = remaining[0];
@@ -62,14 +56,14 @@ export function DriverWorkspaceScreen({ enabledRoles, onRoleChange, onLogout }: 
   const detail = (label: string, value: string) => <View style={s.detail}><Text style={s.copy}>{label}</Text><Text style={s.value}>{value}</Text></View>;
   const tripRow = (trip: Trip) => <Pressable key={trip.id} accessibilityRole="button" accessibilityLabel={`View trip with ${trip.customer}`} onPress={() => openTrip(trip)} style={s.tripRow}><View style={s.icon}><AppIcon name="bookings" color={colors.primaryBrandBlue} /></View><View style={s.flex}><Text style={s.rowTitle}>{trip.destination}</Text><Text style={s.copy}>{tripTime(trip)}</Text><Text style={s.small}>{trip.customer} · {trip.status}</Text></View><AppIcon name="chevronRight" size={19} /></Pressable>;
 
-  if (chatOpen) return <ChatScreen conversation={conversation} onBack={() => setChatOpen(false)} onSendMessage={text => setConversation(current => ({ ...current, messages: [...current.messages, { id: `driver-message-${Date.now()}`, text, sender: 'me', sentAt: new Date().toISOString(), status: 'sent' }] }))} />;
 
-  return tab === 'vehicle' ? <DriverVehicleScreen assignment={assignment} onMessageOwner={() => setChatOpen(true)} navigation={<WorkspaceBottomNavigation tabs={tabs} activeTab={tab} onTabPress={setTab} />} /> : <View style={s.screen}>
+  if (tab === 'profile') return <ProfileScreen account={profile ?? undefined} activeRole="driver" enabledRoles={enabledRoles} onRoleChange={onRoleChange} onLogout={onLogout} bottomNavigation={<WorkspaceBottomNavigation tabs={tabs} activeTab={tab} onTabPress={setTab} />} />;
+  return tab === 'vehicle' ? <DriverVehicleScreen assignment={assignment} onMessageOwner={() => Alert.alert('Messaging unavailable','Driver conversations will appear once a database-backed assignment is available.')} navigation={<WorkspaceBottomNavigation tabs={tabs} activeTab={tab} onTabPress={setTab} />} /> : <View style={s.screen}>
     <StatusBar style="light" />
     <SafeAreaView edges={['top']} style={s.header}>
       <View style={s.row}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Open driver profile" onPress={() => setTab('profile')} style={s.avatar}><AppIcon name="profile" color={colors.white} size={34} /></Pressable>
-        <View style={s.flex}><Text style={s.headerHint}>Welcome back,</Text><Text style={s.name}>Munoh Nguchi</Text></View>
+        <Pressable accessibilityRole="button" accessibilityLabel="Open driver profile" onPress={() => setTab('profile')} style={s.avatar}><ProfileAvatar name={profile?.fullName ?? accountName} uri={profile?.photoUrl} size={46} /></Pressable>
+        <View style={s.flex}><Text style={s.headerHint}>Welcome back,</Text><Text style={s.name}>{accountName}</Text></View>
         <Pressable accessibilityRole="button" accessibilityLabel="Open notifications" onPress={() => setPanel('notifications')} style={s.bell}><AppIcon name="notification" color={colors.white} size={25} /></Pressable>
       </View>
       <Text style={s.heading}>{tab === 'home' ? 'Your next journey' : 'Driver profile'}</Text>
@@ -89,7 +83,6 @@ export function DriverWorkspaceScreen({ enabledRoles, onRoleChange, onLogout }: 
         <View style={s.sectionRow}><Text style={s.section}>Upcoming trips</Text><Pressable accessibilityRole="button" onPress={() => setPanel('all')} hitSlop={10}><Text style={s.link}>See all</Text></Pressable></View>
         {upcoming.length ? upcoming.slice(0, 2).map(tripRow) : <Text style={s.copy}>No other trips scheduled.</Text>}
       </>}
-      {tab === 'profile' && <><View style={s.card}><View style={s.row}><View style={s.icon}><AppIcon name="profile" size={32} color={colors.primaryBrandBlue} /></View><View style={s.flex}><Text style={s.customer}>Munoh Nguchi</Text><Text style={s.copy}>Driver profile</Text></View></View><Text style={s.copy}>Rent a car or manage your vehicles with another profile.</Text><Pressable accessibilityRole="button" onPress={() => setSwitching(true)} style={s.button}><Text style={s.buttonText}>Switch profile</Text><AppIcon name="swap" color={colors.white} /></Pressable></View><ProfileLogoutFooter onLogout={onLogout} /></>}
     </ScrollView></View>
     <WorkspaceBottomNavigation tabs={tabs} activeTab={tab} onTabPress={setTab} />
     <RoleSwitchSheet activeRole="driver" enabledRoles={enabledRoles} onRoleChange={onRoleChange} onSetupRole={onRoleChange} onClose={() => setSwitching(false)} visible={switching} />

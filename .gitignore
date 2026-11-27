@@ -17,6 +17,9 @@ expo-env.d.ts
 *.p12
 *.key
 *.mobileprovision
+# Firebase service-account credentials (google-services.json is public app config).
+*firebase-adminsdk*.json
+*service-account*.json
 
 # Metro
 .metro-health-check*

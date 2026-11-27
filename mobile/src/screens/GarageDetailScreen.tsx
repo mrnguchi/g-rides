@@ -1,3 +1,4 @@
+import { androidShadow } from '../theme/androidShadow';
 import { useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -105,7 +106,7 @@ const s = StyleSheet.create({
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.orange }, serviceCopy: { flex: 1, gap: 4 },
   serviceTitle: { fontFamily: fonts.medium, fontSize: 14, lineHeight: 21, color: colors.textPrimary }, serviceDescription: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 19, color: colors.textSecondary },
   note: { flexDirection: 'row', borderRadius: 17, backgroundColor: '#F3F6FC', padding: 16, gap: 12 }, noteAccent: { width: 3, borderRadius: 2, backgroundColor: colors.orange }, noteCopy: { flex: 1, gap: 7 }, noteTitle: { fontFamily: fonts.medium, fontSize: 14, color: colors.textPrimary },
-  footer: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 14, paddingHorizontal: layout.screenGutter, paddingTop: 16, backgroundColor: colors.white, borderTopLeftRadius: 22, borderTopRightRadius: 22, shadowColor: colors.primaryDark, shadowOffset: { width: 0, height: -3 }, shadowOpacity: 0.07, shadowRadius: 12, elevation: 8 },
+  footer: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 14, paddingHorizontal: layout.screenGutter, paddingTop: 16, backgroundColor: colors.white, borderTopLeftRadius: 22, borderTopRightRadius: 22, shadowColor: colors.primaryDark, shadowOffset: { width: 0, height: -3 }, shadowOpacity: 0.07, shadowRadius: 12, ...androidShadow(8) },
   footerCopy: { flex: 1, minWidth: 120, gap: 5 }, footerTitle: { fontFamily: fonts.medium, fontSize: 14, color: colors.textPrimary }, footerHint: { fontFamily: fonts.regular, fontSize: 11, lineHeight: 17, color: colors.textSecondary },
   requestButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 48, paddingHorizontal: 18, borderRadius: 26, backgroundColor: colors.primaryBrandBlue }, requestText: { fontFamily: fonts.semiBold, fontSize: 13, color: colors.white },
   empty: { alignItems: 'center', padding: 25, gap: 14, backgroundColor: colors.backgroundLight, borderRadius: 20 }, reviewIcon: { width: 62, height: 62, borderRadius: 31, backgroundColor: '#EDF2FF', alignItems: 'center', justifyContent: 'center' }, emptyDescription: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 23, textAlign: 'center', color: colors.textSecondary },

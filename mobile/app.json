@@ -9,7 +9,12 @@
       "supportsTablet": true
     },
     "android": {
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "permissions": [
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_FINE_LOCATION"
+      ],
+      "package": "com.mrnguchi.grides"
     },
     "web": {
       "favicon": "./assets/images/splash-icon.png"
@@ -26,12 +31,33 @@
       ],
       "expo-font",
       [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow G-Rides to select your profile photo and driving licence images.",
+          "cameraPermission": "Allow G-Rides to take a photo of your driving licence.",
+          "microphonePermission": false
+        }
+      ],
+      [
         "expo-location",
         {
           "locationWhenInUsePermission": "Allow G-Rides to use your location to find nearby cars."
         }
       ],
-      "expo-status-bar"
-    ]
+      "expo-status-bar",
+      "expo-secure-store",
+      [
+        "expo-notifications",
+        {
+          "defaultChannel": "default"
+        }
+      ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "e52762c4-1eec-4579-b68a-d5b43f59a040"
+      }
+    },
+    "owner": "mrnguchi"
   }
 }

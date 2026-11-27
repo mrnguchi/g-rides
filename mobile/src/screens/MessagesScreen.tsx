@@ -1,18 +1,21 @@
+import { androidShadow } from '../theme/androidShadow';
+import { CircleLoader } from '../components/CircleLoader';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import Entypo from '@expo/vector-icons/Entypo';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   FlatList,
   Pressable,
+  RefreshControl,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ConversationListItem, HomeBottomNavigation } from '../components';
+import { CarSearchBar } from '../components/CarSearchBar';
 import type { MainTab } from '../components';
 import { colors, fonts, layout } from '../theme';
 import type { ChatConversation } from '../types/chat';
@@ -23,6 +26,9 @@ type MessagesScreenProps = {
   subtitle?: string;
   bottomNavigation?: ReactNode;
   conversations: ChatConversation[];
+  loading?: boolean;
+  error?: string;
+  onRefresh?: () => Promise<void>;
   onOpenConversation: (conversationId: string) => void;
   onTabPress?: (tab: MainTab) => void;
   unreadMessagesCount: number;
@@ -30,8 +36,6 @@ type MessagesScreenProps = {
 
 const filters: Array<{ key: MessageFilter; label: string }> = [
   { key: 'all', label: 'All messages' },
-  { key: 'unread', label: 'Unread' },
-  { key: 'support', label: 'Support' },
 ];
 
 function lastMessageTime(conversation: ChatConversation) {
@@ -40,9 +44,12 @@ function lastMessageTime(conversation: ChatConversation) {
 }
 
 export function MessagesScreen({
-  subtitle = 'Chat with owners, drivers, and support',
+  subtitle = 'Your rental conversations',
   bottomNavigation,
   conversations,
+  loading = false,
+  error = '',
+  onRefresh,
   onOpenConversation,
   onTabPress,
   unreadMessagesCount,
@@ -50,6 +57,15 @@ export function MessagesScreen({
   const [activeFilter, setActiveFilter] = useState<MessageFilter>('all');
   const [notice, setNotice] = useState<string>();
   const [searchQuery, setSearchQuery] = useState('');
+  const [showFilters, setShowFilters] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const refreshLock = useRef(false);
+  const refreshConversations = async () => {
+    if (!onRefresh || refreshLock.current) return;
+    refreshLock.current = true;
+    setRefreshing(true);
+    try { await onRefresh(); } finally { refreshLock.current = false; setRefreshing(false); }
+  };
 
   useEffect(() => {
     if (!notice) return undefined;
@@ -68,7 +84,7 @@ export function MessagesScreen({
           (activeFilter === 'support' && conversation.participant.isSupport);
         const matchesSearch =
           !normalizedQuery ||
-          `${conversation.participant.name} ${conversation.participant.role} ${conversation.vehicle?.model ?? ''}`
+          `${conversation.participant.name} ${conversation.participant.role} ${conversation.vehicle?.brand ?? ''} ${conversation.vehicle?.model ?? ''}`
             .toLowerCase()
             .includes(normalizedQuery);
 
@@ -84,31 +100,6 @@ export function MessagesScreen({
     <View style={styles.screen}>
       <StatusBar style="dark" />
       <SafeAreaView edges={['top']} style={styles.safeArea}>
-        <FlatList
-          contentContainerStyle={[
-            styles.listContent,
-            !displayedConversations.length && styles.emptyListContent,
-          ]}
-          data={displayedConversations}
-          keyboardDismissMode="on-drag"
-          keyboardShouldPersistTaps="handled"
-          keyExtractor={(conversation) => conversation.id}
-          ListEmptyComponent={
-            <View style={styles.emptyState}>
-              <View style={styles.emptyIcon}>
-                <Ionicons
-                  color={colors.primaryBrandBlue}
-                  name="chatbubbles-outline"
-                  size={34}
-                />
-              </View>
-              <Text style={styles.emptyTitle}>No conversations found</Text>
-              <Text style={styles.emptyText}>
-                Try another search or choose a different message filter.
-              </Text>
-            </View>
-          }
-          ListHeaderComponent={
             <View style={styles.headerContent}>
               <View style={styles.titleRow}>
                 <View>
@@ -122,7 +113,7 @@ export function MessagesScreen({
                   accessibilityRole="button"
                   onPress={() =>
                     setNotice(
-                      'Choose a rental, owner, or driver from their profile to start a conversation.',
+                      'Open a booking request or rental and tap Message to start its conversation.',
                     )
                   }
                   style={({ pressed }) => [
@@ -134,39 +125,19 @@ export function MessagesScreen({
                 </Pressable>
               </View>
 
-              <View style={styles.searchBar}>
-                <Ionicons
-                  color={colors.textSecondary}
-                  name="search-outline"
-                  size={21}
-                />
-                <TextInput
-                  autoCapitalize="none"
-                  autoCorrect={false}
+              <View style={styles.searchContainer}>
+                <CarSearchBar backgroundColor={colors.backgroundLight}
+                  value={searchQuery}
                   onChangeText={setSearchQuery}
                   placeholder="Search conversations"
-                  placeholderTextColor={colors.textSecondary}
-                  returnKeyType="search"
-                  selectionColor={colors.primaryBrandBlue}
-                  style={styles.searchInput}
-                  value={searchQuery}
+                  accessibilityLabel="Search conversations"
+                  onFilterPress={() => setShowFilters((shown) => !shown)}
+                  filtersExpanded={showFilters}
+                  filterCount={activeFilter === 'all' ? 0 : 1}
                 />
-                {!!searchQuery && (
-                  <Pressable
-                    accessibilityLabel="Clear search"
-                    hitSlop={8}
-                    onPress={() => setSearchQuery('')}
-                  >
-                    <Ionicons
-                      color={colors.textSecondary}
-                      name="close-circle"
-                      size={19}
-                    />
-                  </Pressable>
-                )}
               </View>
 
-              <View style={styles.filterRow}>
+              {(showFilters || activeFilter !== 'all') && <View style={styles.filterRow}>
                 {filters.map((filter) => {
                   const active = filter.key === activeFilter;
                   const count =
@@ -212,7 +183,7 @@ export function MessagesScreen({
                     </Pressable>
                   );
                 })}
-              </View>
+              </View>}
 
               <View style={styles.conversationHeader}>
                 <Text style={styles.conversationTitle}>Conversations</Text>
@@ -221,7 +192,34 @@ export function MessagesScreen({
                 </Text>
               </View>
             </View>
+        <FlatList
+          contentContainerStyle={[
+            styles.listContent,
+            !displayedConversations.length && styles.emptyListContent,
+          ]}
+          data={displayedConversations}
+          refreshControl={onRefresh ? <RefreshControl refreshing={false} onRefresh={()=>void refreshConversations()} tintColor="transparent" colors={['transparent']} progressBackgroundColor="transparent" /> : undefined}
+          alwaysBounceVertical
+          ListFooterComponent={error && displayedConversations.length ? <Text style={styles.emptyText}>{error}</Text> : undefined}
+          keyboardDismissMode="on-drag"
+          keyboardShouldPersistTaps="handled"
+          keyExtractor={(conversation) => conversation.id}
+          ListEmptyComponent={
+            <View style={styles.emptyState}>
+              {loading ? <CircleLoader size={30} /> : <View style={styles.emptyIcon}>
+                <Ionicons
+                  color={colors.primaryBrandBlue}
+                  name="chatbubbles-outline"
+                  size={34}
+                />
+              </View>}
+              <Text style={styles.emptyTitle}>{loading ? 'Loading conversations…' : error ? 'Unable to load messages' : conversations.length ? 'No matching conversations' : 'No conversations yet'}</Text>
+              <Text style={styles.emptyText}>
+                {error || (conversations.length ? 'Try another search.' : 'Messages about your booking requests will appear here.')}
+              </Text>
+            </View>
           }
+          ListHeaderComponent={refreshing && conversations.length > 0 ? <View style={styles.refreshIndicator}><CircleLoader size={24} /></View> : undefined}
           renderItem={({ item }) => (
             <ConversationListItem
               conversation={item}
@@ -256,6 +254,7 @@ const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
   },
+  refreshIndicator: {height:48,alignItems:'center',justifyContent:'center'},
   listContent: {
     paddingBottom: 120,
   },
@@ -295,26 +294,9 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.24,
     shadowRadius: 7,
-    elevation: 5,
+    ...androidShadow(5),
   },
-  searchBar: {
-    height: 50,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    borderRadius: 13,
-    backgroundColor: colors.surfaceGray,
-    paddingHorizontal: 13,
-    marginTop: 23,
-  },
-  searchInput: {
-    minWidth: 0,
-    flex: 1,
-    color: colors.textPrimary,
-    fontFamily: fonts.regular,
-    fontSize: 15,
-    paddingVertical: 0,
-  },
+  searchContainer: { marginTop: 23 },
   filterRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -329,7 +311,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.borderGray,
     borderRadius: 18,
-    backgroundColor: colors.white,
+    backgroundColor: colors.backgroundLight,
     paddingHorizontal: 13,
   },
   activeFilterChip: {
@@ -351,7 +333,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 9,
-    backgroundColor: '#EDF4FE',
+    backgroundColor: colors.backgroundLight,
     paddingHorizontal: 4,
   },
   activeFilterCount: {
@@ -389,7 +371,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '600',
     borderRadius: 11,
-    backgroundColor: '#EDF4FE',
+    backgroundColor: colors.backgroundLight,
     paddingHorizontal: 5,
     paddingTop: 4,
   },
@@ -406,7 +388,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 33,
-    backgroundColor: '#EDF4FE',
+    backgroundColor: colors.backgroundLight,
   },
   emptyTitle: {
     color: colors.textPrimary,
@@ -441,7 +423,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.2,
     shadowRadius: 8,
-    elevation: 8,
+    ...androidShadow(8),
   },
   noticeText: {
     flex: 1,

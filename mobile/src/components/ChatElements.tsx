@@ -1,3 +1,5 @@
+import { androidShadow } from '../theme/androidShadow';
+import { BookingProfilePhoto } from './BookingProfilePhoto';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { memo } from 'react';
 import {
@@ -59,22 +61,7 @@ export const ConversationListItem = memo(function ConversationListItem({
       ]}
     >
       <View style={styles.avatarContainer}>
-        <Image
-          resizeMode={conversation.participant.isSupport ? 'contain' : 'cover'}
-          source={conversation.participant.avatar}
-          style={[
-            styles.avatar,
-            conversation.participant.isSupport && styles.supportAvatar,
-          ]}
-        />
-        <View
-          style={[
-            styles.presenceDot,
-            conversation.participant.isOnline
-              ? styles.onlineDot
-              : styles.offlineDot,
-          ]}
-        />
+        <BookingProfilePhoto uri={conversation.participant.photoUrl} name={conversation.participant.name} />
       </View>
 
       <View style={styles.conversationCopy}>
@@ -185,12 +172,15 @@ const styles = StyleSheet.create({
     gap: 12,
     borderBottomWidth: 1,
     borderBottomColor: '#EDF0F4',
-    backgroundColor: colors.white,
+    backgroundColor: colors.backgroundLight,
+    borderRadius: 18,
+    marginHorizontal: 20,
+    marginBottom: 10,
     paddingHorizontal: 16,
     paddingVertical: 15,
   },
   unreadConversationCard: {
-    backgroundColor: '#EDF4FE',
+    backgroundColor: colors.backgroundLight,
   },
   avatarContainer: {
     width: 56,
@@ -350,7 +340,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.06,
     shadowRadius: 4,
-    elevation: 2,
+    ...androidShadow(2),
   },
   myMessageBubble: {
     borderBottomRightRadius: 5,

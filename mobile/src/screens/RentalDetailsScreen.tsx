@@ -1,7 +1,13 @@
+import type { ScrollViewInstance } from 'react-native';
+import { BookingProfilePhoto } from '../components/BookingProfilePhoto';
+import { androidShadow } from '../theme/androidShadow';
+import { RentalHandoverCard } from '../components/RentalHandoverCard';
+import { useRentalPayment } from '../hooks/useRentalPayment';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ImageSourcePropType } from 'react-native';
+import { CarCardImage } from '../components/CarCardImage';
 import {
   Image,
   Pressable,
@@ -14,10 +20,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
   BackButton,
-  LocationIcon,
   PaymentMethodSheet,
-  type PaymentMethod,
 } from '../components';
+import { BookingLocationCard } from '../components/BookingLocationCard';
 import { useScreenBackNavigation } from '../hooks/useScreenBackNavigation';
 import { colors, fonts, layout, moneyText } from '../theme';
 import type { RentalRecord, RentalStatus } from '../types/rental';
@@ -49,22 +54,22 @@ const deliveryIcon = require('../../assets/images/fast-delivery.png');
 const driverIcon = require('../../assets/images/driver.png');
 const durationIcon = require('../../assets/images/time-left.png');
 const logoBlue = require('../../assets/images/logo-blue.png');
-const ownerImage = require('../../assets/images/10007.png');
 const walletIcon = require('../../assets/images/wallet.png');
 
 const statusPresentation: Record<RentalStatus, StatusPresentation> = {
+  confirmed: { actionLabel: 'View Activity', background: '#EAF7EF', color: colors.success, description: 'Payment received. Your car is reserved.', icon: completedIcon, label: 'Confirmed', title: 'Booking confirmed' },
   active: {
     actionLabel: 'Manage rental',
     background: '#EAF7EF',
     color: colors.success,
     description:
-      'Your rental is currently in progress. You can extend it, report an issue, or begin the return process.',
+      'Your rental has started. Confirm the return when you hand the car back to the owner.',
     icon: durationIcon,
     label: 'Active',
     title: 'Rental in progress',
   },
   canceled: {
-    actionLabel: 'Find another car',
+    actionLabel: 'Find a car',
     background: '#FDECEC',
     color: colors.error,
     description:
@@ -74,7 +79,7 @@ const statusPresentation: Record<RentalStatus, StatusPresentation> = {
     title: 'Booking canceled',
   },
   completed: {
-    actionLabel: 'Rate your rental',
+    actionLabel: 'Rate rental',
     background: '#EDF4FE',
     color: colors.primaryBrandBlue,
     description:
@@ -83,14 +88,14 @@ const statusPresentation: Record<RentalStatus, StatusPresentation> = {
     label: 'Completed',
     title: 'Rental completed',
   },
-  confirmed: {
-    actionLabel: 'Proceed to payment',
+  awaiting_payment: {
+    actionLabel: 'Pay now',
     background: '#EDF4FE',
     color: colors.primaryBrandBlue,
     description:
       'The car owner accepted your request. Complete payment to secure the vehicle and receive pickup instructions.',
     icon: completedIcon,
-    label: 'Confirmed',
+    label: 'Awaiting payment',
     title: 'Your request was accepted',
   },
 };
@@ -166,23 +171,33 @@ export function RentalDetailsScreen({
 }: RentalDetailsScreenProps) {
   const [notice, setNotice] = useState<string>();
   const [isPaymentSheetVisible, setIsPaymentSheetVisible] = useState(false);
-  const [rating, setRating] = useState(0);
+
+  const scroll = useRef<ScrollViewInstance>(null);
+  const [handoverY, setHandoverY] = useState(0);
+  const payment = useRentalPayment(rental.paymentId, isPaymentSheetVisible);
   const presentation = statusPresentation[rental.status];
   const nextStep = rental.status === 'active'
     ? {
-        title: 'Review your return details',
-        description: `Return by ${rental.endDate}, ${rental.endTime}. Confirm arrangements with the owner.`,
+        title: 'Return details',
+        description: `Return by ${rental.endDate}, ${rental.endTime}.`,
       }
-    : rental.status === 'confirmed'
+    : rental.status === 'awaiting_payment'
       ? {
           title: 'Prepare for pickup',
           description: 'Review the payment summary and complete payment before collecting your car.',
         }
       : undefined;
-  const amountDue = rental.totalPaidXaf + rental.depositXaf;
+  const amountDue = rental.amountDueXaf ?? rental.totalPaidXaf + rental.depositXaf;
 
   const paymentRows = useMemo(() => {
-    if (rental.status === 'confirmed') {
+    if (rental.pricing) return [
+      { label: 'Rental amount', value: formatMoney(rental.pricing.rentalAmount) },
+      ...(rental.pricing.chauffeurAmount ? [{ label: 'Driver', value: formatMoney(rental.pricing.chauffeurAmount) }] : []),
+      ...(rental.pricing.deliveryAmount ? [{ label: 'Delivery', value: formatMoney(rental.pricing.deliveryAmount) }] : []),
+      { label: 'Security deposit', value: formatMoney(rental.pricing.deposit) },
+      { label: rental.status === 'confirmed' ? 'Total paid' : 'Amount due', value: formatMoney(rental.status === 'confirmed' ? rental.totalPaidXaf : rental.status === 'canceled' ? 0 : amountDue), emphasized: true },
+    ];
+    if (rental.status === 'awaiting_payment') {
       return [
         { label: 'Rental amount', value: formatMoney(rental.totalPaidXaf) },
         { label: 'Security deposit', value: formatMoney(rental.depositXaf) },
@@ -195,7 +210,7 @@ export function RentalDetailsScreen({
       return [
         { label: 'Rental total', value: formatMoney(rental.totalPaidXaf) },
         { label: 'Security deposit', value: formatMoney(rental.depositXaf) },
-        { label: 'Deposit outcome', value: 'Returned' },
+        { label: 'Deposit outcome', value: rental.depositXaf > 0 ? 'Refund not confirmed' : 'No deposit' },
         { label: 'Payment status', value: 'Paid in full', emphasized: true },
       ];
     }
@@ -212,10 +227,10 @@ export function RentalDetailsScreen({
     return [
       { label: 'Total paid', value: formatMoney(rental.totalPaidXaf) },
       { label: 'Security deposit', value: formatMoney(rental.depositXaf) },
-      { label: 'Deposit status', value: 'Held securely' },
+      { label: 'Deposit status', value: rental.depositXaf > 0 ? 'Refund not confirmed' : 'No deposit' },
       { label: 'Payment status', value: 'Paid in full', emphasized: true },
     ];
-  }, [amountDue, rental.depositXaf, rental.status, rental.totalPaidXaf]);
+  }, [amountDue, rental.depositXaf, rental.status, rental.totalPaidXaf, rental.pricing]);
 
   useEffect(() => {
     if (!notice) return undefined;
@@ -233,29 +248,22 @@ export function RentalDetailsScreen({
   };
   const backGestureHandlers = useScreenBackNavigation(handleBack);
 
-  const completePaymentMethodSelection = (method: PaymentMethod) => {
-    setIsPaymentSheetVisible(false);
-    setNotice(
-      method === 'mtnMomo'
-        ? 'MTN MoMo selected. The secure payment form will open next.'
-        : 'Orange Money selected. The secure payment form will open next.',
-    );
-  };
+  const completePaymentMethodSelection = payment.pay;
 
   const handlePrimaryAction = () => {
-    if (rental.status === 'confirmed') {
+    if (rental.status === 'awaiting_payment') {
       setIsPaymentSheetVisible(true);
       return;
     }
     if (rental.status === 'completed') {
-      setNotice('Select a star to rate this rental experience.');
+      scroll.current?.scrollTo({ y: handoverY, animated: true });
       return;
     }
     if (rental.status === 'canceled') {
       onFindCars?.();
       return;
     }
-    onManageRental?.();
+    scroll.current?.scrollTo({ y: handoverY, animated: true });
   };
 
   return (
@@ -270,102 +278,96 @@ export function RentalDetailsScreen({
         </View>
       </SafeAreaView>
 
-      <ScrollView
+      <ScrollView ref={scroll}
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.hero}>
-          <Image
-            resizeMode="contain"
-            source={rental.vehicle.image}
-            style={styles.vehicleImage}
-          />
-        </View>
         <View style={styles.detailsSheet}>
+          <View style={styles.bookingHero}>
+          <CarCardImage source={rental.vehicle.image} style={styles.carImage} />
           <View style={styles.vehicleCopy}>
             <View style={styles.identityRow}>
-              <Text style={styles.vehicleName}>{rental.vehicle.brand} {rental.vehicle.model}</Text>
+              <Text numberOfLines={2} style={styles.vehicleName}>{rental.vehicle.brand} {rental.vehicle.model}</Text>
+
+            </View>
+            <Text style={styles.reference}>Booking #{rental.bookingReference}</Text>
             <View
               style={[
                 styles.statusBadge,
                 { backgroundColor: presentation.background },
               ]}
             >
-              <View
-                style={[styles.statusDot, { backgroundColor: presentation.color }]}
-              />
               <Text style={[styles.statusText, { color: presentation.color }]}>
                 {presentation.label}
               </Text>
             </View>
-            </View>
-            <Text style={styles.reference}>Booking #{rental.bookingReference}</Text>
+          </View>
           </View>
 
-        <View
-          style={[
-            styles.statusCard,
-            { backgroundColor: nextStep ? colors.primaryBrandBlue : presentation.background },
-          ]}
-        >
+        <View style={styles.ownerCard}>
+          <BookingProfilePhoto uri={rental.ownerPhotoUrl} name={rental.ownerName ?? 'Car owner'} />
+          <View style={styles.ownerCopy}>
+            <Text style={styles.reference}>Car owner</Text>
+            <Text style={styles.ownerName}>{rental.ownerName ?? 'Car owner'}</Text>
+
+          </View>
+          <Pressable
+            accessibilityLabel="Message car owner"
+            accessibilityRole="button"
+            onPress={onMessageOwner}
+            style={({ pressed }) => [styles.ownerAction, pressed && styles.pressed]}
+          >
+            <Ionicons
+              color={colors.primaryBrandBlue}
+              name="chatbubble-ellipses-outline"
+              size={20}
+            />
+          </Pressable>
+          <Pressable
+            accessibilityLabel="Call car owner"
+            accessibilityRole="button"
+            onPress={() => setNotice('Preparing a call to the car owner.')}
+            style={({ pressed }) => [styles.ownerAction, pressed && styles.pressed]}
+          >
+            <Ionicons
+              color={colors.primaryBrandBlue}
+              name="call-outline"
+              size={20}
+            />
+          </Pressable>
+        </View>
+
+
+        {rental.status !== 'active' && rental.status !== 'confirmed' && rental.status !== 'completed' && <View style={styles.statusCard}>
           <View style={styles.statusIconContainer}>
             <Image
               resizeMode="contain"
               source={presentation.icon}
-              style={[styles.statusIcon, { tintColor: nextStep ? colors.primaryBrandBlue : presentation.color }]}
+              style={[styles.statusIcon, { tintColor: colors.primaryDark }]}
             />
           </View>
           <View style={styles.statusCopy}>
-            {nextStep && <Text style={styles.nextStepLabel}>Next step</Text>}
-            <Text style={[styles.statusTitle, { color: nextStep ? colors.white : presentation.color }]}>
+
+            <Text style={[styles.statusTitle, { color: colors.primaryDark }]}>
               {nextStep?.title ?? presentation.title}
             </Text>
-            <Text style={[styles.statusDescription, nextStep && styles.nextStepDescription]}>
+            <Text style={styles.statusDescription}>
               {nextStep?.description ?? presentation.description}
             </Text>
           </View>
-        </View>
+        </View>}
 
-        {rental.status === 'completed' && (
-          <View style={styles.ratingCard}>
-            <View>
-              <Text style={styles.ratingTitle}>How was your rental?</Text>
-              <Text style={styles.ratingSubtitle}>
-                Your feedback helps other renters.
-              </Text>
-            </View>
-            <View style={styles.stars}>
-              {[1, 2, 3, 4, 5].map((star) => (
-                <Pressable
-                  key={star}
-                  accessibilityLabel={`Rate ${star} stars`}
-                  accessibilityRole="button"
-                  onPress={() => {
-                    setRating(star);
-                    setNotice(`Thanks—you rated this rental ${star} stars.`);
-                  }}
-                >
-                  <Ionicons
-                    color={colors.warning}
-                    name={star <= rating ? 'star' : 'star-outline'}
-                    size={25}
-                  />
-                </Pressable>
-              ))}
-            </View>
-          </View>
-        )}
+        <View onLayout={event => setHandoverY(event.nativeEvent.layout.y)}><RentalHandoverCard key={`handover-${rental.id}`} rentalId={rental.id} role="renter" /></View>
 
-        <Text style={styles.sectionTitle}>Booking information</Text>
+        <Text style={styles.sectionTitle}>Rental details</Text>
         <View style={styles.dateRow}>
           <View style={styles.dateColumn}>
-            <Text style={styles.detailLabel}>Pickup</Text>
+            <Text style={[styles.detailLabel, { color: colors.orange }]}>Pickup</Text>
             <Text style={styles.dateValue}>{rental.pickupDate}</Text>
             <Text style={styles.detailHelper}>{rental.pickupTime}</Text>
           </View>
-          <View style={styles.dateDivider} />
           <View style={styles.dateColumn}>
-            <Text style={styles.detailLabel}>Return</Text>
+            <Text style={[styles.detailLabel, { color: colors.orange }]}>Return</Text>
             <Text style={styles.dateValue}>{rental.endDate}</Text>
             <Text style={styles.detailHelper}>{rental.endTime}</Text>
           </View>
@@ -378,7 +380,7 @@ export function RentalDetailsScreen({
           />
           <DetailCell
             icon={deliveryIcon}
-            label="Pickup type"
+            label="Handover"
             value={rental.pickupType}
           />
           <DetailCell
@@ -393,36 +395,16 @@ export function RentalDetailsScreen({
           />
         </View>
 
-        <Text style={styles.sectionTitle}>Pickup information</Text>
-        <View style={styles.locationCard}>
-          <View style={styles.locationIconContainer}>
-            <LocationIcon size={24} />
-          </View>
-          <View style={styles.locationCopy}>
-            <Text style={styles.locationLabel}>Pickup location</Text>
-            <Text style={styles.locationValue}>{rental.pickupLocation}</Text>
-            <Text style={styles.locationHelper}>
-              Exact instructions become available after confirmation and payment.
-            </Text>
-          </View>
-          <Pressable
-            accessibilityLabel="Open pickup location"
-            accessibilityRole="button"
-            onPress={() =>
-              setNotice(`Pickup is scheduled at ${rental.pickupLocation}.`)
-            }
-            style={({ pressed }) => [
-              styles.locationAction,
-              pressed && styles.pressed,
-            ]}
-          >
-            <Ionicons
-              color={colors.primaryBrandBlue}
-              name="navigate-outline"
-              size={21}
-            />
-          </Pressable>
-        </View>
+        <Text style={styles.sectionTitle}>{['Delivery', 'Delivered'].includes(rental.pickupType) ? 'Delivery location' : 'Pickup location'}</Text>
+        {rental.handoverCoordinate ? <BookingLocationCard
+          key={`location-${rental.id}`}
+          readOnly
+          delivery={['Delivery', 'Delivered'].includes(rental.pickupType)}
+          pickup={rental.handoverCoordinate}
+          pickupLabel={rental.pickupLocation}
+          value={rental.handoverCoordinate}
+          address={rental.pickupLocation}
+        /> : <Text style={styles.locationValue}>{rental.pickupLocation}</Text>}
 
         <Text style={styles.sectionTitle}>Payment summary</Text>
         <View style={styles.paymentCard}>
@@ -450,42 +432,6 @@ export function RentalDetailsScreen({
               }
             />
           ))}
-        </View>
-
-        <Text style={styles.sectionTitle}>Car owner</Text>
-        <View style={styles.ownerCard}>
-          <Image source={ownerImage} style={styles.ownerImage} />
-          <View style={styles.ownerCopy}>
-            <Text style={styles.ownerName}>Munoh N.</Text>
-            <View style={styles.ownerRating}>
-              <Ionicons color={colors.warning} name="star" size={14} />
-              <Text style={styles.ownerRatingText}>4.8 · Verified owner</Text>
-            </View>
-          </View>
-          <Pressable
-            accessibilityLabel="Message car owner"
-            accessibilityRole="button"
-            onPress={onMessageOwner}
-            style={({ pressed }) => [styles.ownerAction, pressed && styles.pressed]}
-          >
-            <Ionicons
-              color={colors.primaryBrandBlue}
-              name="chatbubble-ellipses-outline"
-              size={20}
-            />
-          </Pressable>
-          <Pressable
-            accessibilityLabel="Call car owner"
-            accessibilityRole="button"
-            onPress={() => setNotice('Preparing a call to the car owner.')}
-            style={({ pressed }) => [styles.ownerAction, pressed && styles.pressed]}
-          >
-            <Ionicons
-              color={colors.primaryBrandBlue}
-              name="call-outline"
-              size={20}
-            />
-          </Pressable>
         </View>
 
         <Pressable
@@ -542,18 +488,29 @@ export function RentalDetailsScreen({
             ]}
           >
             <Text style={styles.primaryButtonText}>
-              {presentation.actionLabel}
+              {rental.status === 'active' ? 'View return' : rental.status === 'confirmed' ? 'View handover' : rental.status === 'completed' ? 'View receipt' : presentation.actionLabel}
             </Text>
-            <Ionicons color={colors.white} name="arrow-forward" size={19} />
           </Pressable>
         </View>
       </SafeAreaView>
 
       <PaymentMethodSheet
+        summary={{ image: rental.vehicle.image, carName: `${rental.vehicle.brand} ${rental.vehicle.model}`, pickup: `${rental.pickupDate}, ${rental.pickupTime}`, location: rental.pickupLocation, amount: formatMoney(amountDue) }}
+        live
+        ready={payment.ready}
+        paymentState={payment.state}
+        paymentError={payment.error}
+        providerMethod={payment.method}
+        ussdCode={payment.ussdCode}
+        failureCode={payment.failureCode}
+        paymentReference={payment.reference}
+        onRetryPayment={payment.retry}
+        onViewRental={() => setIsPaymentSheetVisible(false)}
         amount={formatMoney(amountDue)}
         bookingReference={rental.bookingReference}
         onClose={() => setIsPaymentSheetVisible(false)}
         onContinue={completePaymentMethodSelection}
+        onActivity={() => onManageRental?.()}
         visible={isPaymentSheetVisible}
       />
     </View>
@@ -561,13 +518,14 @@ export function RentalDetailsScreen({
 }
 
 const styles = StyleSheet.create({
-  hero: { paddingHorizontal: layout.screenGutter, paddingTop: 8, paddingBottom: 22 },
-  detailsSheet: { flexGrow: 1, backgroundColor: colors.white, borderTopLeftRadius: 32, borderTopRightRadius: 32, paddingHorizontal: layout.screenGutter, paddingTop: 26, paddingBottom: 32 },
-  identityRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  dateRow: { flexDirection: 'row', backgroundColor: colors.backgroundLight, borderRadius: 18, padding: 18, gap: 16 },
-  dateColumn: { flex: 1, minWidth: 0 },
-  dateDivider: { width: 1, backgroundColor: colors.borderGray },
-  dateValue: { fontFamily: fonts.semiBold, color: colors.textPrimary, fontSize: 15, lineHeight: 22, marginTop: 8 },
+  bookingHero: { flexDirection: 'row', gap: 12, alignItems: 'center', padding: 14, borderRadius: 20, backgroundColor: colors.surfaceGray, marginBottom: 14 },
+  carImage: { width: 140, height: 112, marginVertical: 0 },
+  detailsSheet: { flexGrow: 1, backgroundColor: colors.white, paddingHorizontal: layout.screenGutter, paddingTop: 14, paddingBottom: 32 },
+  identityRow: { alignItems: 'flex-start', gap: 7 },
+  dateRow: { flexDirection: 'row', gap: 10 },
+  dateColumn: { flex: 1, minWidth: 0, padding: 14, borderRadius: 16, backgroundColor: colors.backgroundLight },
+  dateDivider: { width: 1, backgroundColor: colors.orange + '25' },
+  dateValue: { fontFamily: fonts.semiBold, color: colors.orange, fontSize: 18, lineHeight: 25, marginTop: 8 },
   nextStepLabel: { fontFamily: fonts.medium, fontSize: 13, color: colors.white, marginBottom: 7 },
   nextStepDescription: { color: colors.white, fontSize: 14, lineHeight: 22 },
   screen: {
@@ -583,7 +541,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: layout.screenGutter,
   },
   headerTitle: {
-    color: colors.textPrimary,
+    color: colors.primaryDark,
     fontFamily: fonts.semiBold,
     fontSize: 18,
     fontWeight: '600',
@@ -594,7 +552,7 @@ const styles = StyleSheet.create({
   },
   content: { flexGrow: 1, },
   vehicleImage: { width: '100%', height: 215, },
-  vehicleCopy: { gap: 9, marginBottom: 6, },
+  vehicleCopy: { flex: 1, minWidth: 0, gap: 7 },
   statusBadge: { minHeight: 28, alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', borderRadius: 14, paddingHorizontal: 10, paddingVertical: 5, gap: 6, },
   statusDot: {
     width: 7,
@@ -606,20 +564,20 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '500',
   },
-  vehicleName: { flex: 1, color: colors.textPrimary, fontFamily: fonts.semiBold, fontSize: 22, lineHeight: 29, },
+  vehicleName: { color: colors.primaryDark, fontFamily: fonts.semiBold, fontSize: 16, lineHeight: 23 },
   reference: { color: colors.textSecondary, fontFamily: fonts.regular, fontSize: 12, },
-  statusCard: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, borderRadius: 18, padding: 16, marginTop: 18, },
+  statusCard: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 16, padding: 12, marginTop: 12, backgroundColor: colors.backgroundLight },
   statusIconContainer: {
-    width: 42,
-    height: 42,
+    width: 34,
+    height: 34,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 21,
-    backgroundColor: colors.white,
+    borderRadius: 17,
+    backgroundColor: colors.backgroundLight,
   },
   statusIcon: {
-    width: 24,
-    height: 24,
+    width: 21,
+    height: 21,
   },
   statusCopy: {
     minWidth: 0,
@@ -662,11 +620,11 @@ const styles = StyleSheet.create({
     marginTop: 27,
     marginBottom: 13,
   },
-  detailsGrid: { marginTop: 8, },
-  detailCell: { minHeight: 62, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.borderGray, },
+  detailsGrid: { marginTop: 12, backgroundColor: colors.backgroundLight, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 5 },
+  detailCell: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, },
   detailIconContainer: {
-    width: 36,
-    height: 36,
+    width: 28,
+    height: 28,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 18,
@@ -721,7 +679,7 @@ const styles = StyleSheet.create({
     borderRadius: 19,
     backgroundColor: '#EDF4FE',
   },
-  paymentCard: { paddingVertical: 2, },
+  paymentCard: { padding: 16, borderRadius: 18, backgroundColor: colors.backgroundLight },
   paymentHeader: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingBottom: 16, },
   walletIconContainer: {
     width: 38,
@@ -748,11 +706,12 @@ const styles = StyleSheet.create({
     fontSize: 12,
     marginTop: 2,
   },
-  paymentRow: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 16, paddingVertical: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.borderGray, },
+  paymentRow: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingVertical: 10 },
   totalPaymentRow: {
     minHeight: 47,
   },
   paymentLabel: {
+    flex: 1,
     color: colors.textSecondary,
     fontFamily: fonts.regular,
     fontSize: 13,
@@ -763,6 +722,8 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   paymentValue: {
+    flexShrink: 1,
+    textAlign: 'right',
     color: colors.textPrimary,
     fontSize: 12.5,
      ...moneyText },
@@ -853,7 +814,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.2,
     shadowRadius: 8,
-    elevation: 10,
+    ...androidShadow(10),
   },
   noticeText: {
     flex: 1,

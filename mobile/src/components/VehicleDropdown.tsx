@@ -8,13 +8,13 @@ export function VehicleDropdown({ label, value, options, open, disabled, onToggl
   onToggle: () => void; onSelect: (value: string) => void;
 }) {
   const [query, setQuery] = useState('');
-  const matching = options.filter(option => option.toLowerCase().includes(query.toLowerCase()));
+  const matching = options.filter(option => option.toLowerCase().includes(query.trim().toLowerCase()));
   return <View style={styles.field}>
     <Text style={styles.label}>{label}</Text>
     <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${value || 'Select'}`} accessibilityState={{ expanded: open, disabled }} disabled={disabled} onPress={() => { setQuery(''); onToggle(); }} style={[styles.trigger, open && styles.active, disabled && { opacity: 0.5 }]}>
       <Text style={[styles.value, !value && styles.placeholder]}>{value || `Select ${label.toLowerCase()}`}</Text><View style={{ transform: [{ rotate: open ? '-90deg' : '90deg' }] }}><AppIcon name="chevronRight" size={18} color={colors.primaryBrandBlue} /></View>
     </Pressable>
-    {open && <View style={styles.menu}>
+    {open && !disabled && <View style={styles.menu}>
       {options.length > 6 && <TextInput accessibilityLabel={`Search ${label.toLowerCase()}`} placeholder="Search options" placeholderTextColor={colors.textSecondary} value={query} onChangeText={setQuery} style={styles.search} autoCorrect={false} />}
       <ScrollView nestedScrollEnabled keyboardShouldPersistTaps="handled" style={styles.options}>
         {matching.map(option => <Pressable key={option} accessibilityRole="radio" accessibilityState={{ checked: value === option }} onPress={() => onSelect(option)} style={[styles.option, value === option && styles.selected]}><Text style={styles.optionText}>{option}</Text>{value === option && <AppIcon name="verified" size={18} color={colors.primaryBrandBlue} />}</Pressable>)}

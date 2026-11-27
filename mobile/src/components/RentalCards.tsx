@@ -1,4 +1,6 @@
+import { androidShadow } from '../theme/androidShadow';
 import type { ImageSourcePropType } from 'react-native';
+import { CarCardImage } from './CarCardImage';
 import {
   Image,
   Pressable,
@@ -29,6 +31,7 @@ const statusDetails: Record<
   RentalStatus,
   { background: string; color: string; label: string }
 > = {
+  awaiting_payment: { background: '#FFF6E6', color: colors.orange, label: 'Awaiting payment' },
   active: { background: '#EAF7EF', color: colors.success, label: 'Active' },
   canceled: { background: '#FDECEC', color: colors.error, label: 'Canceled' },
   completed: {
@@ -295,11 +298,7 @@ export function RentalSummaryCard({ onPress, rental }: RentalSummaryCardProps) {
       onPress={onPress}
       style={({ pressed }) => [styles.summaryCard, pressed && styles.pressed]}
     >
-      <Image
-        resizeMode="cover"
-        source={rental.vehicle.image}
-        style={styles.summaryImage}
-      />
+      <CarCardImage source={rental.vehicle.image} style={[styles.summaryImage, { width: 120, marginVertical: 0 }]} />
       <View style={styles.summaryContent}>
         <View style={styles.summaryTitleRow}>
           <Text numberOfLines={1} style={styles.summaryTitle}>
@@ -348,7 +347,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 5 },
     shadowOpacity: 0.1,
     shadowRadius: 12,
-    elevation: 5,
+    ...androidShadow(5),
   },
   activeTopRow: {
     minHeight: 132,
@@ -573,7 +572,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.1,
     shadowRadius: 10,
-    elevation: 4,
+    ...androidShadow(4),
   },
   summaryImage: {
     width: 112,

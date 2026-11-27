@@ -1,0 +1,314 @@
+[
+  {
+    "model": "avensis",
+    "year": 2012,
+    "page": "https://carimage.dev/cars/toyota/avensis/2012",
+    "url": "https://carimage.dev/images/previews/toyota/avensis/2012/silver/front-3-4-600.webp",
+    "file": "mobile\\assets\\images\\cars\\toyota\\avensis\\toyota--avensis--2012--source.webp",
+    "status": "downloaded-source",
+    "processedPath": "toyota/avensis/toyota--avensis--2012.png",
+    "shadow": "soft elliptical ground shadow",
+    "orientation": "source front-three-quarter"
+  },
+  {
+    "model": "avensis",
+    "year": 2015,
+    "page": "https://carimage.dev/cars/toyota/avensis/2015",
+    "url": "https://carimage.dev/images/previews/toyota/avensis/2015/silver/front-3-4-600.webp",
+    "file": "mobile\\assets\\images\\cars\\toyota\\avensis\\toyota--avensis--2015--source.webp",
+    "status": "downloaded-source",
+    "processedPath": "toyota/avensis/toyota--avensis--2015.png",
+    "shadow": "soft elliptical ground shadow",
+    "orientation": "source front-three-quarter"
+  },
+  {
+    "model": "auris",
+    "year": 2010,
+    "page": "https://carimage.dev/cars/toyota/auris/2010",
+    "status": "missing",
+    "reason": "No public front-three-quarter image"
+  },
+  {
+    "model": "auris",
+    "year": 2015,
+    "page": "https://carimage.dev/cars/toyota/auris/2015",
+    "url": "https://carimage.dev/images/previews/toyota/auris/2015/silver/front-3-4-600.webp",
+    "file": "mobile\\assets\\images\\cars\\toyota\\auris\\toyota--auris--2015--source.webp",
+    "status": "downloaded-source",
+    "processedPath": "toyota/auris/toyota--auris--2015.png",
+    "shadow": "soft elliptical ground shadow",
+    "orientation": "source front-three-quarter"
+  },
+  {
+    "model": "fortuner",
+    "year": 2016,
+    "page": "https://carimage.dev/cars/toyota/fortuner/2016",
+    "status": "missing",
+    "reason": "No public front-three-quarter image"
+  },
+  {
+    "model": "fortuner",
+    "year": 2020,
+    "page": "https://carimage.dev/cars/toyota/fortuner/2020",
+    "status": "missing",
+    "reason": "No public front-three-quarter image"
+  },
+  {
+    "model": "hiace",
+    "year": 2020,
+    "page": "https://carimage.dev/cars/toyota/hiace/2020",
+    "url": "https://carimage.dev/images/previews/toyota/hiace/2020/silver/front-3-4-600.webp",
+    "file": "mobile\\assets\\images\\cars\\toyota\\hiace\\toyota--hiace--2020--source.webp",
+    "status": "downloaded-source",
+    "processedPath": "toyota/hiace/toyota--hiace--2020.png",
+    "shadow": "soft elliptical ground shadow",
+    "orientation": "source front-three-quarter"
+  },
+  {
+    "model": "hilux",
+    "year": 2015,
+    "page": "https://carimage.dev/cars/toyota/hilux/2015",
+    "url": "https://carimage.dev/images/previews/toyota/hilux/2015/silver/front-3-4-600.webp",
+    "file": "mobile\\assets\\images\\cars\\toyota\\hilux\\toyota--hilux--2015--source.webp",
+    "status": "downloaded-source",
+    "processedPath": "toyota/hilux/toyota--hilux--2015.png",
+    "shadow": "soft elliptical ground shadow",
+    "orientation": "flipped-left",
+    "flip": true
+  },
+  {
+    "model": "hilux",
+    "year": 2022,
+    "page": "https://carimage.dev/cars/toyota/hilux/2022",
+    "url": "https://carimage.dev/images/previews/toyota/hilux/2022/silver/front-3-4-600.webp",
+    "file": "mobile\\assets\\images\\cars\\toyota\\hilux\\toyota--hilux--2022--source.webp",
+    "status": "downloaded-source",
+    "processedPath": "toyota/hilux/toyota--hilux--2022.png",
+    "shadow": "soft elliptical ground shadow",
+    "orientation": "source front-three-quarter"
+  },
+  {
+    "model": "landcruiser",
+    "year": 2010,
+    "page": "https://carimage.dev/cars/toyota/landcruiser/2010",
+    "status": "missing",
+    "reason": "No public front-three-quarter image"
+  },
+  {
+    "model": "landcruiser",
+    "year": 2020,
+    "page": "https://carimage.dev/cars/toyota/landcruiser/2020",
+    "status": "missing",
+    "reason": "No public front-three-quarter image"
+  },
+  {
+    "model": "land-cruiser-prado",
+    "year": 2015,
+    "page": "https://carimage.dev/cars/toyota/land-cruiser-prado/2015",
+    "status": "missing",
+    "reason": "No public front-three-quarter image"
+  },
+  {
+    "model": "prado",
+    "year": 2018,
+    "page": "https://carimage.dev/cars/toyota/prado/2018",
+    "status": "missing",
+    "reason": "page 404"
+  },
+  {
+    "model": "4runner",
+    "year": 2010,
+    "page": "https://carimage.dev/cars/toyota/4runner/2010",
+    "url": "https://carimage.dev/images/previews/toyota/4runner/2010/silver/front-3-4-600.webp",
+    "file": "mobile\\assets\\images\\cars\\toyota\\4runner\\toyota--4runner--2010--source.webp",
+    "status": "downloaded-source",
+    "processedPath": "toyota/4runner/toyota--4runner--2010.png",
+    "shadow": "soft elliptical ground shadow",
+    "orientation": "source front-three-quarter"
+  },
+  {
+    "model": "4runner",
+    "year": 2020,
+    "page": "https://carimage.dev/cars/toyota/4runner/2020",
+    "url": "https://carimage.dev/images/previews/toyota/4runner/2020/silver/front-3-4-600.webp",
+    "file": "mobile\\assets\\images\\cars\\toyota\\4runner\\toyota--4runner--2020--source.webp",
+    "status": "downloaded-source",
+    "processedPath": "toyota/4runner/toyota--4runner--2020.png",
+    "shadow": "soft elliptical ground shadow",
+    "orientation": "source front-three-quarter"
+  },
+  {
+    "model": "corolla",
+    "year": 2002,
+    "page": "https://carimage.dev/cars/toyota/corolla/2002",
+    "status": "missing",
+    "reason": "No public front-three-quarter image"
+  },
+  {
+    "model": "corolla",
+    "year": 2012,
+    "page": "https://carimage.dev/cars/toyota/corolla/2012",
+    "url": "https://carimage.dev/images/previews/toyota/corolla/2012/silver/front-3-4-600.webp",
+    "file": "mobile\\assets\\images\\cars\\toyota\\corolla\\toyota--corolla--2012--source.webp",
+    "status": "downloaded-source",
+    "processedPath": "toyota/corolla/toyota--corolla--2012.png",
+    "shadow": "soft elliptical ground shadow",
+    "orientation": "source front-three-quarter"
+  },
+  {
+    "model": "camry",
+    "year": 2005,
+    "page": "https://carimage.dev/cars/toyota/camry/2005",
+    "url": "https://carimage.dev/images/previews/toyota/camry/2005/silver/front-3-4-600.webp",
+    "file": "mobile\\assets\\images\\cars\\toyota\\camry\\toyota--camry--2005--source.webp",
+    "status": "downloaded-source",
+    "processedPath": "toyota/camry/toyota--camry--2005.png",
+    "shadow": "soft elliptical ground shadow",
+    "orientation": "source front-three-quarter"
+  },
+  {
+    "model": "camry",
+    "year": 2015,
+    "page": "https://carimage.dev/cars/toyota/camry/2015",
+    "url": "https://carimage.dev/images/previews/toyota/camry/2015/silver/front-3-4-600.webp",
+    "file": "mobile\\assets\\images\\cars\\toyota\\camry\\toyota--camry--2015--source.webp",
+    "status": "downloaded-source",
+    "processedPath": "toyota/camry/toyota--camry--2015.png",
+    "shadow": "soft elliptical ground shadow",
+    "orientation": "source front-three-quarter"
+  },
+  {
+    "model": "rav4",
+    "year": 2002,
+    "page": "https://carimage.dev/cars/toyota/rav4/2002",
+    "url": "https://carimage.dev/images/previews/toyota/rav4/2002/silver/front-3-4-600.webp",
+    "file": "mobile\\assets\\images\\cars\\toyota\\rav4\\toyota--rav4--2002--source.webp",
+    "status": "downloaded-source",
+    "processedPath": "toyota/rav4/toyota--rav4--2002.png",
+    "shadow": "soft elliptical ground shadow",
+    "orientation": "source front-three-quarter"
+  },
+  {
+    "model": "rav4",
+    "year": 2018,
+    "page": "https://carimage.dev/cars/toyota/rav4/2018",
+    "url": "https://carimage.dev/images/previews/toyota/rav4/2018/silver/front-3-4-600.webp",
+    "file": "mobile\\assets\\images\\cars\\toyota\\rav4\\toyota--rav4--2018--source.webp",
+    "status": "downloaded-source",
+    "processedPath": "toyota/rav4/toyota--rav4--2018.png",
+    "shadow": "soft elliptical ground shadow",
+    "orientation": "source front-three-quarter"
+  },
+  {
+    "model": "yaris",
+    "year": 2005,
+    "page": "https://carimage.dev/cars/toyota/yaris/2005",
+    "status": "missing",
+    "reason": "No public front-three-quarter image"
+  },
+  {
+    "model": "yaris",
+    "year": 2018,
+    "page": "https://carimage.dev/cars/toyota/yaris/2018",
+    "url": "https://carimage.dev/images/previews/toyota/yaris/2018/silver/front-3-4-600.webp",
+    "file": "mobile\\assets\\images\\cars\\toyota\\yaris\\toyota--yaris--2018--source.webp",
+    "status": "downloaded-source",
+    "processedPath": "toyota/yaris/toyota--yaris--2018.png",
+    "shadow": "soft elliptical ground shadow",
+    "orientation": "source front-three-quarter"
+  },
+  {
+    "model": "highlander",
+    "year": 2008,
+    "page": "https://carimage.dev/cars/toyota/highlander/2008",
+    "url": "https://carimage.dev/images/previews/toyota/highlander/2008/silver/front-3-4-600.webp",
+    "file": "mobile\\assets\\images\\cars\\toyota\\highlander\\toyota--highlander--2008--source.webp",
+    "status": "downloaded-source",
+    "processedPath": "toyota/highlander/toyota--highlander--2008.png",
+    "shadow": "soft elliptical ground shadow",
+    "orientation": "source front-three-quarter"
+  },
+  {
+    "model": "highlander",
+    "year": 2020,
+    "page": "https://carimage.dev/cars/toyota/highlander/2020",
+    "url": "https://carimage.dev/images/previews/toyota/highlander/2020/silver/front-3-4-600.webp",
+    "file": "mobile\\assets\\images\\cars\\toyota\\highlander\\toyota--highlander--2020--source.webp",
+    "status": "downloaded-source",
+    "processedPath": "toyota/highlander/toyota--highlander--2020.png",
+    "shadow": "soft elliptical ground shadow",
+    "orientation": "source front-three-quarter"
+  },
+  {
+    "model": "avensis",
+    "year": 2006,
+    "page": "https://carimage.dev/cars/toyota/avensis/2006",
+    "status": "missing",
+    "reason": "No public front-three-quarter image"
+  },
+  {
+    "model": "hiace",
+    "year": 2010,
+    "page": "https://carimage.dev/cars/toyota/hiace/2010",
+    "status": "missing",
+    "reason": "No public front-three-quarter image"
+  },
+  {
+    "model": "fortuner",
+    "year": 2012,
+    "page": "https://carimage.dev/cars/toyota/fortuner/2012",
+    "status": "missing",
+    "reason": "No public front-three-quarter image"
+  },
+  {
+    "model": "hilux",
+    "year": 2018,
+    "page": "https://carimage.dev/cars/toyota/hilux/2018",
+    "status": "missing",
+    "reason": "No public front-three-quarter image"
+  },
+  {
+    "model": "landcruiser",
+    "year": 2008,
+    "page": "https://carimage.dev/cars/toyota/landcruiser/2008",
+    "url": "https://carimage.dev/images/previews/toyota/landcruiser/2008/silver/front-3-4-600.webp",
+    "file": "mobile\\assets\\images\\cars\\toyota\\landcruiser\\toyota--landcruiser--2008--source.webp",
+    "status": "downloaded-source",
+    "processedPath": "toyota/land-cruiser/toyota--land-cruiser--2008.png",
+    "shadow": "soft elliptical ground shadow",
+    "orientation": "source front-three-quarter"
+  },
+  {
+    "model": "corolla",
+    "year": 2020,
+    "page": "https://carimage.dev/cars/toyota/corolla/2020",
+    "url": "https://carimage.dev/images/previews/toyota/corolla/2020/silver/front-3-4-600.webp",
+    "file": "mobile\\assets\\images\\cars\\toyota\\corolla\\toyota--corolla--2020--source.webp",
+    "status": "downloaded-source",
+    "processedPath": "toyota/corolla/toyota--corolla--2020.png",
+    "shadow": "soft elliptical ground shadow",
+    "orientation": "source front-three-quarter"
+  },
+  {
+    "model": "camry",
+    "year": 2020,
+    "page": "https://carimage.dev/cars/toyota/camry/2020",
+    "url": "https://carimage.dev/images/previews/toyota/camry/2020/silver/front-3-4-600.webp",
+    "file": "mobile\\assets\\images\\cars\\toyota\\camry\\toyota--camry--2020--source.webp",
+    "status": "downloaded-source",
+    "processedPath": "toyota/camry/toyota--camry--2020.png",
+    "shadow": "soft elliptical ground shadow",
+    "orientation": "source front-three-quarter"
+  },
+  {
+    "model": "rav4",
+    "year": 2012,
+    "page": "https://carimage.dev/cars/toyota/rav4/2012",
+    "url": "https://carimage.dev/images/previews/toyota/rav4/2012/silver/front-3-4-600.webp",
+    "file": "mobile\\assets\\images\\cars\\toyota\\rav4\\toyota--rav4--2012--source.webp",
+    "status": "downloaded-source",
+    "processedPath": "toyota/rav4/toyota--rav4--2012.png",
+    "shadow": "soft elliptical ground shadow",
+    "orientation": "source front-three-quarter"
+  }
+]

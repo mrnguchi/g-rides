@@ -1,6 +1,7 @@
 import type { ImageSourcePropType } from 'react-native';
 
 import type { Coordinate } from './location';
+import type { Vehicle } from './map';
 
 export type FuelType =
   | 'diesel'
@@ -45,6 +46,12 @@ export type VehicleDocument = {
  * migrated. Every new service vertical should reference this model.
  */
 export type UserVehicle = {
+  catalogModelId?: string;
+  seats?: number;
+  doors?: number;
+  drivetrain?: Vehicle['drivetrain'];
+  airConditioning?: boolean;
+  features?: Vehicle['features'];
   ownerPhotos?: readonly VehiclePhoto[];
   assignedUserId?: string;
   category: string;

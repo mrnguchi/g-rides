@@ -17,8 +17,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useScreenBackNavigation } from '../hooks/useScreenBackNavigation';
 import { OwnerVehicleFormSheet } from './OwnerVehicleFormSheet';
+import { VehicleCatalogFields } from './VehicleCatalogFields';
+import { catalogImage, catalogModel, findCatalogModel, validCatalogSelection, vehiclePlaceholder, type CatalogSelection } from '../utils/vehicleCatalog';
 import { colors, fonts, layout } from '../theme';
 import type { UserRole } from '../types/user';
+import type { VehicleSpecSelection } from './VehicleSpecSelector';
 import type {
   FuelType,
   TransmissionType,
@@ -29,6 +32,15 @@ import type {
 } from '../types/vehicle';
 
 export type VehicleFormValues = {
+  dailyRate?: number;
+  pickup?: import('./VehicleLocationPicker').VehiclePickup;
+  catalogModelId?: string;
+  image?: UserVehicle['image'];
+  seats?: number;
+  doors?: number;
+  drivetrain?: VehicleSpecSelection['drivetrain'];
+  airConditioning?: boolean;
+  features?: VehicleSpecSelection['features'];
   ownerPhotos?: VehiclePhoto[];
   documents?: VehicleDocument[];
   category: string;
@@ -46,7 +58,7 @@ type VehicleFormSheetProps = {
   activeRole: UserRole;
   initialVehicle?: UserVehicle;
   onClose: () => void;
-  onSave: (values: VehicleFormValues) => void;
+  onSave: (values: VehicleFormValues, onProgress?: (message: string) => void) => void | Promise<void>;
   visible: boolean;
 };
 
@@ -125,6 +137,7 @@ function LegacyVehicleFormSheet({
     useState<TransmissionType>('automatic');
   const [validationMessage, setValidationMessage] = useState<string>();
   const [year, setYear] = useState(`${new Date().getFullYear()}`);
+  const [catalogSelection, setCatalogSelection] = useState<CatalogSelection>({});
   const backGestureHandlers = useScreenBackNavigation(onClose, visible);
 
   const relationshipOptions = useMemo(() => {
@@ -146,6 +159,8 @@ function LegacyVehicleFormSheet({
     if (!visible) return;
 
     setCategory(initialVehicle?.category ?? 'SUV');
+    const initialModel = initialVehicle ? catalogModel(initialVehicle.catalogModelId) ?? findCatalogModel(initialVehicle.make, initialVehicle.model) : undefined;
+    setCatalogSelection({ catalogModelId: initialModel?.id, modelYear: initialVehicle?.year });
     setFuelType(initialVehicle?.fuelType ?? 'petrol');
     setMake(initialVehicle?.make ?? '');
     setMileage(
@@ -166,6 +181,9 @@ function LegacyVehicleFormSheet({
   }, [initialVehicle, relationshipOptions, visible]);
 
   const submit = () => {
+    if (activeRole === 'owner' && !validCatalogSelection(catalogSelection)) {
+      setValidationMessage('Choose a brand, model and year from the catalogue.'); return;
+    }
     const parsedYear = Number.parseInt(year, 10);
     const parsedMileage = mileage
       ? Number.parseInt(mileage.replace(/[^0-9]/g, ''), 10)
@@ -185,12 +203,15 @@ function LegacyVehicleFormSheet({
       return;
     }
 
+    const selectedModel = activeRole === 'owner' ? catalogModel(catalogSelection.catalogModelId) : undefined;
     onSave({
+      catalogModelId: activeRole === 'owner' ? catalogSelection.catalogModelId : initialVehicle?.catalogModelId,
+      image: activeRole === 'owner' ? catalogImage(catalogSelection.catalogModelId, catalogSelection.modelYear) ?? vehiclePlaceholder : initialVehicle?.image,
       category: category.trim() || 'Other',
       fuelType,
-      make: make.trim(),
+      make: selectedModel?.brand ?? make.trim(),
       mileageKm: Number.isFinite(parsedMileage) ? parsedMileage : undefined,
-      model: model.trim(),
+      model: selectedModel?.model ?? model.trim(),
       registrationNumber: registrationNumber.trim().toUpperCase(),
       relationship,
       transmission,
@@ -294,7 +315,12 @@ function LegacyVehicleFormSheet({
                 })}
               </View>
 
-              <View style={styles.twoColumnRow}>
+              {activeRole === 'owner' ? <VehicleCatalogFields value={catalogSelection} onChange={selection => {
+                setCatalogSelection(selection);
+                const car = catalogModel(selection.catalogModelId);
+                setMake(car?.brand ?? ''); setModel(car?.model ?? ''); setYear(selection.modelYear ? String(selection.modelYear) : '');
+                setValidationMessage(undefined);
+              }} /> : <View style={styles.twoColumnRow}>
                 <InputField
                   label="Make"
                   onChangeText={setMake}
@@ -307,15 +333,15 @@ function LegacyVehicleFormSheet({
                   placeholder="Land Cruiser"
                   value={model}
                 />
-              </View>
+              </View>}
               <View style={styles.twoColumnRow}>
-                <InputField
+                {activeRole !== 'owner' && <InputField
                   keyboardType="number-pad"
                   label="Year"
                   onChangeText={setYear}
                   placeholder="2022"
                   value={year}
-                />
+                />}
                 <InputField
                   label="Category"
                   onChangeText={setCategory}

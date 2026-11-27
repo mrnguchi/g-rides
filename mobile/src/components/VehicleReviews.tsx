@@ -1,3 +1,4 @@
+import { androidShadow } from '../theme/androidShadow';
 import { useEffect, useState } from 'react';
 import { Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -77,7 +78,7 @@ const styles = StyleSheet.create({
   leaveButton: { minHeight: 42, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#EDF4FE', paddingHorizontal: 13, borderRadius: 21 },
   leaveText: { fontFamily: fonts.medium, color: colors.primaryBrandBlue, fontSize: 13 },
   reviewList: { gap: 14, paddingBottom: 8 },
-  card: { borderRadius: 16, borderWidth: 1, borderColor: '#E8EBF0', backgroundColor: colors.white, padding: 16, shadowColor: colors.primaryDark, shadowOffset: { width: 0, height: 3 }, shadowOpacity: 0.045, shadowRadius: 8, elevation: 2 },
+  card: { borderRadius: 16, borderWidth: 1, borderColor: '#E8EBF0', backgroundColor: colors.white, padding: 16, shadowColor: colors.primaryDark, shadowOffset: { width: 0, height: 3 }, shadowOpacity: 0.045, shadowRadius: 8, ...androidShadow(2) },
   cardHeader: { flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' },
   avatar: { width: 38, height: 38, borderRadius: 19, backgroundColor: '#EDF4FE', justifyContent: 'center', alignItems: 'center' },
   initials: { fontFamily: fonts.semiBold, fontSize: 13, color: colors.primaryBrandBlue },

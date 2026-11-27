@@ -1,205 +1,187 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { useState } from 'react';
-import {
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
-
-import {
-  AuthScreenLayout,
-  AuthTextField,
-  SocialAuthButtons,
-} from '../components';
-import { colors, fonts } from '../theme';
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { useState } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { AuthScreenLayout, AuthTextField } from "../components";
+import { colors, fonts } from "../theme";
+import { authStyles as s } from "../theme/auth";
+import { useAuthAction } from "../hooks/useAuthAction";
+import { normalizePhone } from "../utils/authInput";
+import type { Registration } from "../services/auth";
+import type { UserRole } from "../types/user";
 
 type SignUpScreenProps = {
+  role: UserRole;
+  onChangeRole: () => void;
   onLogin?: () => void;
-  onSignUp?: () => void;
+  onSignUp: (input: Omit<Registration, "role">) => Promise<void>;
 };
 
-export function SignUpScreen({ onLogin, onSignUp }: SignUpScreenProps) {
-  const [fullName, setFullName] = useState('');
-  const [emailOrPhone, setEmailOrPhone] = useState('');
-  const [password, setPassword] = useState('');
-  const [confirmedPassword, setConfirmedPassword] = useState('');
-  const [hasAcceptedTerms, setHasAcceptedTerms] = useState(true);
+export function SignUpScreen({
+  role,
+  onChangeRole,
+  onLogin,
+  onSignUp,
+}: SignUpScreenProps) {
+  const [fullName, setFullName] = useState("");
+  const [identifier, setIdentifier] = useState("");
+  const [password, setPassword] = useState("");
+  const [hasAcceptedTerms, setHasAcceptedTerms] = useState(false);
+  const { busy, error, run } = useAuthAction();
+  const roleLabel =
+    role === "owner" ? "Car owner" : role === "driver" ? "Driver" : "Renter";
+
+  const submit = () =>
+    run(async () => {
+      if (!fullName.trim()) throw new Error("Enter your full name.");
+      const contact = identifier.trim();
+      const channel = contact.includes('@') ? 'email' : 'phone';
+      let email: string | undefined;
+      let phone: string | undefined;
+      if (channel === 'email') {
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact)) throw new Error('Enter a valid email address.');
+        email = contact.toLowerCase();
+      } else {
+        phone = normalizePhone(contact);
+        if (!/^\+237\d{9}$/.test(phone)) throw new Error('Enter your nine-digit Cameroon phone number.');
+      }
+      if (password.length < 8 || password.length > 128)
+        throw new Error("Use a password with 8–128 characters.");
+      if (!hasAcceptedTerms)
+        throw new Error("Please accept the terms and conditions to continue.");
+      await onSignUp({
+        fullName: fullName.trim(),
+        ...(email ? {email} : {phone}),
+        password,
+        channel,
+      });
+    });
 
   return (
-    <AuthScreenLayout title={'Create your\nAccount'} variant="signUp">
-      <ScrollView
-        contentContainerStyle={styles.content}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-      >
-        <AuthTextField
-          autoCapitalize="words"
-          autoComplete="name"
-          label="Full name"
-          onChangeText={setFullName}
-          placeholder="Enter your full name"
-          textContentType="name"
-          value={fullName}
-        />
-        <AuthTextField
-          autoCapitalize="none"
-          autoComplete="email"
-          keyboardType="email-address"
-          label="Email or Phone"
-          onChangeText={setEmailOrPhone}
-          placeholder="Enter your email or phone"
-          textContentType="username"
-          value={emailOrPhone}
-        />
-        <AuthTextField
-          autoCapitalize="none"
-          autoComplete="new-password"
-          label="Password"
-          onChangeText={setPassword}
-          password
-          placeholder="Enter your password"
-          textContentType="newPassword"
-          value={password}
-        />
-        <AuthTextField
-          autoCapitalize="none"
-          autoComplete="new-password"
-          label="Confirm Password"
-          onChangeText={setConfirmedPassword}
-          password
-          placeholder="Confirm your password"
-          textContentType="newPassword"
-          value={confirmedPassword}
-        />
-
-        <Pressable
-          accessibilityRole="checkbox"
-          accessibilityState={{ checked: hasAcceptedTerms }}
-          onPress={() => setHasAcceptedTerms((isAccepted) => !isAccepted)}
-          style={styles.terms}
-        >
-          <View
-            style={[
-              styles.checkbox,
-              hasAcceptedTerms && styles.checkboxSelected,
-            ]}
-          >
-            {hasAcceptedTerms && (
-              <Ionicons color={colors.white} name="checkmark" size={14} />
-            )}
-          </View>
-          <Text style={styles.termsText}>
-            Agree with <Text style={styles.termsLink}>Terms & conditions</Text>
-          </Text>
-        </Pressable>
-
-        <Text style={styles.dividerText}>Or sign up with</Text>
-        <SocialAuthButtons />
-
+    <AuthScreenLayout
+      variant="signUp"
+      title="Create your account"
+    >
+      <View style={styles.roleRow}>
+        <Text style={s.muted}>
+          Joining as a{" "}
+          <Text style={styles.roleLabel}>{roleLabel.toLowerCase()}</Text>
+        </Text>
         <Pressable
           accessibilityRole="button"
-          accessibilityState={{ disabled: !hasAcceptedTerms }}
-          disabled={!hasAcceptedTerms}
-          onPress={onSignUp}
-          style={({ pressed }) => [
-            styles.primaryButton,
-            !hasAcceptedTerms && styles.primaryButtonDisabled,
-            pressed && styles.pressed,
-          ]}
+          disabled={busy}
+          hitSlop={8}
+          onPress={onChangeRole}
         >
-          <Text style={styles.primaryButtonText}>Sign Up</Text>
+          <Text style={s.link}>Change</Text>
         </Pressable>
-
-        <View style={styles.accountPrompt}>
-          <Text style={styles.accountText}>Already have an account?</Text>
-          <Pressable accessibilityRole="button" onPress={onLogin}>
-            <Text style={styles.accountLink}>Login</Text>
-          </Pressable>
+      </View>
+      <AuthTextField
+        label="Full name"
+        autoCapitalize="words"
+        autoComplete="name"
+        textContentType="name"
+        placeholder="Enter your full name"
+        value={fullName}
+        onChangeText={setFullName}
+        editable={!busy}
+        maxLength={120}
+      />
+      <AuthTextField
+        label="Email or phone"
+        autoCapitalize="none"
+        autoComplete="username"
+        autoCorrect={false}
+        keyboardType="email-address"
+        textContentType="username"
+        placeholder="Email address or phone number"
+        value={identifier}
+        onChangeText={setIdentifier}
+        editable={!busy}
+      />
+      <AuthTextField
+        label="Password"
+        password
+        autoCapitalize="none"
+        autoComplete="new-password"
+        textContentType="newPassword"
+        placeholder="At least 8 characters"
+        value={password}
+        onChangeText={setPassword}
+        editable={!busy}
+        maxLength={128}
+      />
+      <Pressable
+        accessibilityRole="checkbox"
+        accessibilityState={{ checked: hasAcceptedTerms, disabled: busy }}
+        disabled={busy}
+        onPress={() => setHasAcceptedTerms((value) => !value)}
+        style={styles.terms}
+      >
+        <View style={[styles.checkbox, hasAcceptedTerms && styles.checked]}>
+          {hasAcceptedTerms && (
+            <Ionicons name="checkmark" color={colors.white} size={13} />
+          )}
         </View>
-      </ScrollView>
+        <Text style={styles.termsText}>
+          I agree to the <Text style={s.link}>Terms & conditions</Text>
+        </Text>
+      </Pressable>
+      {!!error && (
+        <Text accessibilityRole="alert" style={s.error}>
+          {error}
+        </Text>
+      )}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ disabled: busy || !hasAcceptedTerms, busy }}
+        disabled={busy || !hasAcceptedTerms}
+        onPress={submit}
+        style={({ pressed }) => [
+          s.button,
+          (busy || !hasAcceptedTerms) && s.disabled,
+          pressed && s.pressed,
+        ]}
+      >
+        <Text style={s.buttonText}>
+          {busy ? "Creating account…" : "Create account"}
+        </Text>
+      </Pressable>
+      <View style={s.footer}>
+        <Text style={s.muted}>Already have an account?</Text>
+        <Pressable
+          accessibilityRole="button"
+          disabled={busy}
+          hitSlop={8}
+          onPress={onLogin}
+        >
+          <Text style={s.link}>Log in</Text>
+        </Pressable>
+      </View>
     </AuthScreenLayout>
   );
 }
 
 const styles = StyleSheet.create({
-  content: {
-    flexGrow: 1,
-    paddingTop: 26,
-    paddingHorizontal: 26,
-    paddingBottom: 18,
+  roleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 20,
   },
-  terms: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: -2,
-  },
+  roleLabel: { color: colors.textPrimary, fontFamily: fonts.medium },
+  terms: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 32 },
   checkbox: {
-    width: 17,
-    height: 17,
+    height: 18,
+    width: 18,
     borderWidth: 1,
+    borderColor: "#CBD2DE",
+    borderRadius: 5,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  checked: {
+    backgroundColor: colors.primaryBrandBlue,
     borderColor: colors.primaryBrandBlue,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 12,
   },
-  checkboxSelected: {
-    backgroundColor: colors.primaryBrandBlue,
-  },
-  termsText: {
-    color: colors.textSecondary,
-    fontFamily: fonts.regular,
-    fontSize: 12,
-  },
-  termsLink: {
-    color: colors.primaryBrandBlue,
-    fontFamily: fonts.medium,
-    fontWeight: '500',
-  },
-  dividerText: {
-    color: colors.textSecondary,
-    fontFamily: fonts.regular,
-    fontSize: 12,
-    marginTop: 43,
-    marginBottom: 8,
-    textAlign: 'center',
-  },
-  primaryButton: {
-    height: 48,
-    borderRadius: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.primaryBrandBlue,
-    marginTop: 20,
-  },
-  primaryButtonDisabled: {
-    opacity: 0.45,
-  },
-  primaryButtonText: {
-    color: colors.white,
-    fontFamily: fonts.semiBold,
-    fontSize: 17,
-    fontWeight: '700',
-  },
-  pressed: {
-    opacity: 0.78,
-    transform: [{ scale: 0.99 }],
-  },
-  accountPrompt: {
-    alignItems: 'flex-end',
-    marginTop: 18,
-  },
-  accountText: {
-    color: colors.textPrimary,
-    fontFamily: fonts.regular,
-    fontSize: 12,
-  },
-  accountLink: {
-    color: colors.primaryBrandBlue,
-    fontFamily: fonts.semiBold,
-    fontSize: 13,
-    fontWeight: '600',
-    marginTop: 2,
-  },
+  termsText: { ...s.muted, flex: 1, fontSize: 12 },
 });

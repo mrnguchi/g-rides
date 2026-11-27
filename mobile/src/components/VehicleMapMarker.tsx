@@ -1,7 +1,8 @@
+import { androidShadow } from '../theme/androidShadow';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { memo, useEffect, useState } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
-import { Callout, Marker } from 'react-native-maps';
+import { Callout, Marker } from './OpenMap';
 
 import { colors, fonts, moneyText } from '../theme';
 import type { Vehicle } from '../types/map';
@@ -122,7 +123,7 @@ const styles = StyleSheet.create({
     },
     shadowOpacity: 0.16,
     shadowRadius: 3,
-    elevation: 3,
+    ...androidShadow(3),
   },
   selectedPinTail: {
     borderRightWidth: 3,
@@ -146,13 +147,13 @@ const styles = StyleSheet.create({
     },
     shadowOpacity: 0.2,
     shadowRadius: 6,
-    elevation: 5,
+    ...androidShadow(5),
   },
   selectedPinHead: {
     borderWidth: 3,
     backgroundColor: '#EFF6FF',
     shadowOpacity: 0.28,
-    elevation: 7,
+    ...androidShadow(7),
   },
   vehicleImage: {
     width: 50,
@@ -175,7 +176,7 @@ const styles = StyleSheet.create({
     },
     shadowOpacity: 0.16,
     shadowRadius: 7,
-    elevation: 5,
+    ...androidShadow(5),
   },
   calloutModel: {
     color: colors.textPrimary,

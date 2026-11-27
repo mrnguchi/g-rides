@@ -1,3 +1,4 @@
+import { useProfile } from '../contexts/ProfileContext';
 import { useState } from 'react';
 import { Image, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
@@ -8,14 +9,15 @@ import { colors, controlHeights, fonts, iconSizes, layout, radii, shadows, spaci
 
 // Matches the customer Profile footer and logout confirmation.
 export function ProfileLogoutFooter({ onLogout }: { onLogout: () => void }) {
+  const { t } = useProfile();
   const [visible, setVisible] = useState(false);
   const insets = useSafeAreaInsets();
   const close = () => setVisible(false);
   const handlers = useScreenBackNavigation(close, visible);
   const bottom = Math.max(insets.bottom, initialWindowMetrics?.insets.bottom ?? 0);
   return <>
-    <View style={styles.footer}><View style={styles.version}><Image source={require('../../assets/images/logo-blue.png')} resizeMode="contain" style={styles.logo} /><View><Text style={styles.brand}>G-Rides</Text><Text style={styles.versionText}>Version 1.0.0</Text></View></View><Pressable accessibilityRole="button" onPress={() => setVisible(true)} style={({ pressed }) => [styles.button, pressed && styles.pressed]}><AppIcon name="logout" size={iconSizes.inline} color={colors.error} /><Text style={styles.buttonText}>Log out</Text></Pressable></View>
-    <Modal transparent visible={visible} animationType="fade" presentationStyle="overFullScreen" statusBarTranslucent onRequestClose={close}><View style={styles.root} {...handlers}><StatusBar style="light" /><Pressable accessibilityRole="button" accessibilityLabel="Close logout confirmation" onPress={close} style={styles.backdrop} /><View accessibilityViewIsModal style={[styles.sheet, { paddingBottom: Math.max(14, bottom + 10) }]}><View style={styles.handle} /><View style={styles.icon}><AppIcon name="logout" color={colors.error} size={28} strokeWidth={1.8} /></View><Text style={styles.title}>Log out of G-Rides?</Text><Text style={styles.description}>You will need to sign in again to access your activities, messages and saved vehicles.</Text><View style={styles.actions}><Pressable accessibilityRole="button" onPress={close} style={({ pressed }) => [styles.stay, pressed && styles.pressed]}><Text style={styles.stayText}>Stay logged in</Text></Pressable><Pressable accessibilityRole="button" onPress={() => { close(); onLogout(); }} style={({ pressed }) => [styles.confirm, pressed && styles.confirmPressed]}><Text style={styles.confirmText}>Log out</Text></Pressable></View></View></View></Modal>
+    <View style={styles.footer}><View style={styles.version}><Image source={require('../../assets/images/logo-blue.png')} resizeMode="contain" style={styles.logo} /><View><Text style={styles.brand}>G-Rides</Text><Text style={styles.versionText}>Version 1.0.0</Text></View></View><Pressable accessibilityRole="button" onPress={() => setVisible(true)} style={({ pressed }) => [styles.button, pressed && styles.pressed]}><AppIcon name="logout" size={iconSizes.inline} color={colors.error} /><Text style={styles.buttonText}>{t("Log out")}</Text></Pressable></View>
+    <Modal transparent visible={visible} animationType="fade" presentationStyle="overFullScreen" statusBarTranslucent onRequestClose={close}><View style={styles.root} {...handlers}><StatusBar style="light" /><Pressable accessibilityRole="button" accessibilityLabel="Close logout confirmation" onPress={close} style={styles.backdrop} /><View accessibilityViewIsModal style={[styles.sheet, { paddingBottom: Math.max(14, bottom + 10) }]}><View style={styles.handle} /><View style={styles.icon}><AppIcon name="logout" color={colors.error} size={28} strokeWidth={1.8} /></View><Text style={styles.title}>{t("Log out of G-Rides?")}</Text><Text style={styles.description}>{t("You will need to sign in again to access your activities, messages and saved vehicles.")}</Text><View style={styles.actions}><Pressable accessibilityRole="button" onPress={close} style={({ pressed }) => [styles.stay, pressed && styles.pressed]}><Text style={styles.stayText}>{t("Stay logged in")}</Text></Pressable><Pressable accessibilityRole="button" onPress={() => { close(); onLogout(); }} style={({ pressed }) => [styles.confirm, pressed && styles.confirmPressed]}><Text style={styles.confirmText}>{t("Log out")}</Text></Pressable></View></View></View></Modal>
   </>;
 }
 const styles = StyleSheet.create({

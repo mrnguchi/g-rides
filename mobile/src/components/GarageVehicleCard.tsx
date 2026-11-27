@@ -1,3 +1,4 @@
+import { androidShadow } from '../theme/androidShadow';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -168,7 +169,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.08,
     shadowRadius: 11,
-    elevation: 4,
+    ...androidShadow(4),
   },
   topRow: {
     flexDirection: 'row',

@@ -1,5 +1,21 @@
 # G-Rides Map Implementation Roadmap
 
+## Current status — deferred on 14 October 2026
+
+Mapping work is postponed at the user's request. **Google Maps Platform remains
+the chosen mapping provider for iOS and Android**, using the native Maps SDKs
+and appropriate Google APIs for routes/search when those features are connected.
+
+See [Map troubleshooting and resume notes](MAP_TROUBLESHOOTING_HANDOFF.md) for
+the current issue, completed fixes, missing account/build setup and restart steps.
+The sections below describe the longer-term roadmap, not completed integration.
+Backend technologies listed here remain architecture proposals to validate during
+the upcoming backend planning work.
+
+The immediate priorities are to polish the core rental UI, then define the backend
+architecture. Do not replace Google Maps with another provider or resume map
+integration without revisiting this deferred work with the user.
+
 This document is the implementation plan for maps, location search, nearby
 vehicles, routing, and live provider tracking in G-Rides. It separates work we
 can complete with frontend mocks from work that requires backend and Google

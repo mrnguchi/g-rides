@@ -1,0 +1,13 @@
+[
+  {"modelId":"ford--focus","year":2006,"path":"Ford/focus/ford--focus--2006-2007.png","category":"Hatchback","rate":18000,"transmission":"Manual"},
+  {"modelId":"ford--focus","year":2010,"path":"Ford/focus/ford--focus--2008-2011.png","category":"Hatchback","rate":22000},
+  {"modelId":"mercedes-benz--glk-class","year":2012,"path":"Benz/GLK/mercedes-benz--glk-class--2010-2015.png","category":"SUV","rate":45000,"drivetrain":"AWD"},
+  {"modelId":"mercedes-benz--a-class","year":2008,"path":"Benz/A-Class/Mercedes-Benz-A-Class-2008.png","category":"Hatchback","rate":25000},
+  {"modelId":"mercedes-benz--gle-class","year":2022,"path":"Benz/GLE/mercedes-benz--gle-amg-coupe--2020-2026--review.png","category":"SUV","rate":90000,"drivetrain":"AWD","note":"Development-only GLE coupe image assignment; exact variant and year coverage not verified."},
+  {"modelId":"lexus--rx-400h","year":2007,"path":"Lexus/RX/lexus--rx-400h--2005-2011.png","category":"SUV","rate":40000,"fuelType":"Hybrid","drivetrain":"AWD"},
+  {"modelId":"opel--insignia","year":2012,"path":"Opel/Insignia/opel--insignia--2010-2015.png","category":"Sedan","rate":28000},
+  {"modelId":"toyota--4runner","year":2015,"path":"toyota/4runner/toyota--4runner--years-unconfirmed.png","category":"SUV","rate":50000,"drivetrain":"4WD","note":"Synthetic 2015 test year. Image year/generation remains unconfirmed."},
+  {"modelId":"toyota--yaris","year":2010,"path":"toyota/Yaris/toyota--yaris--2010.png","category":"Hatchback","rate":15000,"transmission":"Manual"},
+  {"modelId":"toyota--yaris","year":2012,"path":"toyota/Yaris/toyota--yaris--2012.png","category":"Hatchback","rate":17000},
+  {"modelId":"toyota--yaris","year":2013,"path":"toyota/Yaris/toyota--yaris--2013.png","category":"Hatchback","rate":18000}
+]

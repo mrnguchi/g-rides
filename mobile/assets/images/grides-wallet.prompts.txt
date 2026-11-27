@@ -1,0 +1,10 @@
+Generated using the built-in image_gen tool from wallet canvas.png and logo-blue.png.
+
+Brand replacement prompt:
+Edit first image wallet canvas for G-Rides mobile UI. Preserve same entire wallet silhouette, proportions, leather texture, stitching, white card, lighting and fully transparent exterior background. Only replace the Zipp Wallet branding on the upper-right white card with the blue G/road logo from second image followed by exact dark navy text 'G-Rides'. Remove every trace of Zipp branding. Keep the branding confined to the same upper-right card area, clean crisp high resolution. No other text anywhere: front dark leather must remain entirely blank for runtime UI balance and buttons. No amounts or buttons. Keep wallet fully visible with no cropped edges. Return transparent PNG.
+
+Transparency refinement prompt:
+Precise background extraction only. Preserve this G-Rides wallet unchanged including shape, proportions, branding, stitching and details. Remove ALL surrounding background and ALL surrounding dark gray glow, gradients and cast shadows outside the physical wallet silhouette. Every pixel outside the physical wallet, including all four corners, must be fully transparent alpha 0, so wallet can sit on a pure white mobile screen without any dark rectangular background. Do not change wallet or crop it. Return transparent PNG cutout.
+
+Branding revision prompt (current):
+Precise branding edit only on the first image wallet. In the upper-right white card replace the existing G logo plus 'G-Rides' wordmark with ONLY the blue G/road symbol from the second reference followed directly by exact navy lowercase text '-wallet'. The final branding reads visually '[G symbol]-wallet'. Do not write a separate letter G, do not include G-Rides, Rides, or any other words. Keep branding elegant and fitting same area. Preserve wallet silhouette, leather, stitching, card, dimensions, lighting and fully transparent exterior exactly. Leave front leather blank for runtime UI. Every pixel outside wallet remains transparent alpha 0.

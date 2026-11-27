@@ -1,3 +1,4 @@
+import type { ScrollViewInstance } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -69,7 +70,7 @@ export function RoleSelectionScreen({
     () => new Set(['renter']),
   );
 
-  const carousel = useRef<ScrollView>(null);
+  const carousel = useRef<ScrollViewInstance>(null);
   const [activeIndex, setActiveIndex] = useState(0);
   const activeIndexRef = useRef(0);
   const cardWidth = Math.min(440, width - 64);

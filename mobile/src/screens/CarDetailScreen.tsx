@@ -1,11 +1,18 @@
+import type { ScrollViewInstance } from 'react-native';
+import { androidShadow } from '../theme/androidShadow';
+import type { Rental } from '../services/rentals';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { CarCardImage } from '../components/CarCardImage';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppIcon } from '../components/AppIcon';
 import { VehicleReviews } from '../components/VehicleReviews';
+import { CarSpecs } from '../components/CarSpecs';
+import { CarPhotoGallery } from '../components/CarPhotoGallery';
 import { BookingRequestSheet } from '../components';
 import { CarRouteMap } from '../components/CarRouteMap';
+import { BookingLocationCard } from '../components/BookingLocationCard';
 import { useScreenBackNavigation } from '../hooks/useScreenBackNavigation';
 import { colors, fonts, layout, moneyText } from '../theme';
 import type { BookingRequest } from '../types/booking';
@@ -13,39 +20,46 @@ import type { Coordinate, Vehicle } from '../types/map';
 import type { ReviewInput, VehicleReview } from '../types/review';
 
 type CarDetailScreenProps = {
+  savedRental?: Rental;
+  onOpenSavedRental?: (rental: Rental) => void;
   bookingRequest?: BookingRequest;
   onBack?: () => void;
   onBookingRequestCanceled?: (requestId: string) => void;
   onBookingRequestSubmitted?: (request: BookingRequest) => void;
-  onMessageOwner?: () => void;
+  onMessageOwner?: (rentalId?: string) => void;
   onOpenActivity?: () => void;
   userLocation: Coordinate;
   vehicle: Vehicle;
   reviews: VehicleReview[];
   onSaveReview: (input: ReviewInput) => void;
 };
-type DetailTab = 'About' | 'Gallery' | 'Reviews';
+type DetailTab = 'Details' | 'Gallery' | 'Reviews';
 const ownerImage = require('../../assets/images/10007.png');
 
-export function CarDetailScreen({ bookingRequest, onBack, onBookingRequestCanceled, onBookingRequestSubmitted, onMessageOwner, onOpenActivity, userLocation, vehicle, reviews, onSaveReview }: CarDetailScreenProps) {
+export function CarDetailScreen({ savedRental, onOpenSavedRental, bookingRequest, onBack, onBookingRequestCanceled, onBookingRequestSubmitted, onMessageOwner, onOpenActivity, userLocation, vehicle, reviews, onSaveReview }: CarDetailScreenProps) {
   const insets = useSafeAreaInsets();
-  const scrollRef = useRef<ScrollView>(null);
-  const [activeTab, setActiveTab] = useState<DetailTab>('About');
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const [activeTab, setActiveTab] = useState<DetailTab>('Details');
   const [isFavorite, setIsFavorite] = useState(false);
   const [isBookingSheetVisible, setIsBookingSheetVisible] = useState(false);
   const [isRouteMapActive, setIsRouteMapActive] = useState(false);
-  const [tabPosition, setTabPosition] = useState(0);
+  const [selectedPhoto, setSelectedPhoto] = useState(0);
   const photos = vehicle.ownerPhotos ?? [];
   const previewImages = [vehicle.image, ...photos.slice(0, 4)];
   const formattedPrice = vehicle.pricePerDayXaf.toLocaleString('en-US');
   const carName = `${vehicle.brand} ${vehicle.model}`;
+  const pendingRequest = bookingRequest?.vehicle.id === vehicle.id && bookingRequest.status === 'pending'
+    ? bookingRequest : undefined;
+  const savedLocation = savedRental?.handover ?? pendingRequest?.handoverCoordinate;
+  const isDelivery = (savedRental?.fulfillment ?? pendingRequest?.fulfillment) === 'delivery';
   const displayRating = reviews.length
     ? reviews.reduce((total, review) => total + review.rating, 0) / reviews.length
     : vehicle.rating;
   const backGestureHandlers = useScreenBackNavigation(onBack, true, !isRouteMapActive);
 
   useEffect(() => {
-    setActiveTab('About');
+    setActiveTab('Details');
+    setSelectedPhoto(0);
     setIsFavorite(false);
     setIsRouteMapActive(false);
     scrollRef.current?.scrollTo({ y: 0, animated: false });
@@ -54,7 +68,7 @@ export function CarDetailScreen({ bookingRequest, onBack, onBookingRequestCancel
   const openGallery = () => {
     setActiveTab('Gallery');
     setIsRouteMapActive(false);
-    scrollRef.current?.scrollTo({ y: tabPosition, animated: true });
+    scrollRef.current?.scrollTo({ y: 0, animated: true });
   };
 
   return <View style={styles.screen} {...backGestureHandlers}>
@@ -69,13 +83,13 @@ export function CarDetailScreen({ bookingRequest, onBack, onBookingRequestCancel
     <ScrollView ref={scrollRef} scrollEnabled={!isRouteMapActive} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 115 + insets.bottom }}>
       <View style={styles.hero}>
         <Pressable accessibilityRole="button" accessibilityLabel={`Open owner photo gallery for ${carName}`} onPress={openGallery} style={styles.heroImageButton}>
-          <Image source={vehicle.image} resizeMode="contain" style={styles.heroImage} />
+          <CarCardImage source={activeTab === 'Gallery' ? photos[selectedPhoto] ?? vehicle.image : vehicle.image} style={{ height: '100%', marginVertical: 0 }} />
         </Pressable>
         <View style={styles.heroUnderline} />
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.thumbnails}>
+        {activeTab !== 'Gallery' && <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.thumbnails}>
           {previewImages.map((source, index) => <Pressable key={index} accessibilityRole="button" accessibilityLabel={index === 0 ? 'Open car gallery' : `Open gallery from owner photo ${index}`} onPress={openGallery} style={styles.thumbnailButton}><Image source={source} resizeMode={index === 0 ? 'contain' : 'cover'} style={styles.thumbnail} /></Pressable>)}
           {photos.length > 4 && <Pressable accessibilityRole="button" accessibilityLabel={`View all ${photos.length} owner photos`} onPress={openGallery} style={styles.morePhotos}><Text style={styles.morePhotosText}>+{photos.length - 4}</Text></Pressable>}
-        </ScrollView>
+        </ScrollView>}
       </View>
 
       <View style={styles.summary}>
@@ -83,45 +97,45 @@ export function CarDetailScreen({ bookingRequest, onBack, onBookingRequestCancel
         <Text style={styles.carName}>{carName}</Text>
       </View>
 
-      <View onLayout={(event) => setTabPosition(event.nativeEvent.layout.y)} style={styles.tabs}>
-        {(['About', 'Gallery', 'Reviews'] as const).map((tab) => <Pressable key={tab} accessibilityRole="tab" accessibilityState={{ selected: activeTab === tab }} onPress={() => { setActiveTab(tab); setIsRouteMapActive(false); }} style={[styles.tab, activeTab === tab && styles.selectedTab]}><Text style={[styles.tabText, activeTab === tab && styles.selectedTabText]}>{tab}</Text></Pressable>)}
+      <View style={styles.tabs}>
+        {(['Details', 'Gallery', 'Reviews'] as const).map((tab) => <Pressable key={tab} accessibilityRole="tab" accessibilityState={{ selected: activeTab === tab }} onPress={() => { if (tab === 'Gallery') openGallery(); else { setActiveTab(tab); setIsRouteMapActive(false); } }} style={[styles.tab, activeTab === tab && styles.selectedTab]}><Text style={[styles.tabText, activeTab === tab && styles.selectedTabText]}>{tab}</Text></Pressable>)}
       </View>
 
-      {activeTab === 'About' ? <View style={styles.content}>
+      {activeTab === 'Details' ? <View style={styles.content}>
+        <CarSpecs vehicle={vehicle} />
         <Text style={styles.sectionTitle}>Rent Partner</Text>
         <View style={styles.ownerRow}>
           <Image source={ownerImage} style={styles.ownerAvatar} />
-          <View style={styles.ownerInfo}><Text style={styles.ownerName}>Munoh N.</Text><Text style={styles.secondaryText}>Owner</Text></View>
-          {onMessageOwner && <Pressable accessibilityRole="button" accessibilityLabel="Message car owner" onPress={onMessageOwner} style={styles.contactButton}><AppIcon name="messages" size={22} color={colors.primaryBrandBlue} /></Pressable>}
+          <View style={styles.ownerInfo}><Text style={styles.ownerName}>{savedRental?.ownerName ?? 'Car owner'}</Text><Text style={styles.secondaryText}>Owner</Text></View>
+          {onMessageOwner && <Pressable accessibilityRole="button" accessibilityLabel="Message car owner" onPress={() => onMessageOwner?.()} style={styles.contactButton}><AppIcon name="messages" size={22} color={colors.primaryBrandBlue} /></Pressable>}
         </View>
 
-        <Text style={styles.sectionTitle}>About</Text>
-        <Text style={styles.description}>{vehicle.description ?? `Explore this ${carName} for your next rental. Message the owner to confirm its condition, included features, and pickup arrangements before requesting a booking.`}</Text>
-        <View style={styles.specs}>
-          {[
-            ['Transmission', vehicle.transmission ?? 'Not specified'],
-            ['Fuel type', vehicle.fuelType ?? 'Not specified'],
-            ['Air conditioning', vehicle.airConditioning === undefined ? 'Not specified' : vehicle.airConditioning ? 'Yes' : 'No'],
-            ['Seats', vehicle.seats?.toString() ?? 'Not specified'],
-          ].map(([label, value]) => <View key={label} style={styles.spec}><Text style={styles.specLabel}>{label}</Text><Text style={styles.specValue}>{value}</Text></View>)}
-        </View>
         <Text style={styles.sectionTitle}>Your rental</Text>
         <Text style={styles.description}>Choose your dates and review pickup or delivery, driver options, and the cost breakdown in your booking request. Payment follows owner approval.</Text>
-        <Text style={styles.locationHeading}>Pickup area</Text>
-        <Text style={styles.locationNote}>Location preview. Confirm the handover point with the owner.</Text>
-        <CarRouteMap destination={vehicle.coordinate} onInteractionChange={setIsRouteMapActive} origin={userLocation} vehicle={vehicle} />
+        <Text style={styles.locationHeading}>{pendingRequest || savedRental ? isDelivery ? 'Delivery location' : 'Pickup location' : 'Pickup area'}</Text>
+        {pendingRequest || savedRental ? savedLocation ? <BookingLocationCard
+          key={savedRental?.id ?? pendingRequest?.id}
+          readOnly
+          delivery={isDelivery}
+          pickup={savedLocation}
+          pickupLabel={savedRental?.handover.address ?? pendingRequest?.handoverAddress ?? 'Saved pickup point'}
+          value={savedLocation}
+          address={savedRental?.handover.address ?? pendingRequest?.handoverAddress ?? 'Saved delivery point'}
+        /> : <Text style={styles.locationNote}>{pendingRequest?.handoverAddress || 'Location not saved'}{'\n'}No map pin was saved with this request.</Text> : <>
+          <Text style={styles.locationNote}>Location preview. Confirm the handover point with the owner.</Text>
+          <CarRouteMap destination={vehicle.coordinate} onInteractionChange={setIsRouteMapActive} origin={userLocation} vehicle={vehicle} />
+        </>}
       </View> : activeTab === 'Gallery' ? <View style={styles.content}>
-        <View style={styles.galleryHeader}><Text style={styles.sectionTitle}>Owner photos</Text><Text style={styles.secondaryText}>{photos.length} {photos.length === 1 ? 'photo' : 'photos'}</Text></View>
-        {photos.length ? photos.map((source, index) => <Image key={`${vehicle.id}-${index}`} accessibilityLabel={`${carName}, owner photo ${index + 1}`} source={source} resizeMode="contain" style={styles.galleryImage} />) : <View style={styles.emptyGallery}><AppIcon name="vehicle" color={colors.textSecondary} size={34} /><Text style={styles.emptyTitle}>No owner photos yet</Text><Text style={styles.emptyDescription}>Photos of this car will appear here once the owner adds them.</Text></View>}
+        <CarPhotoGallery key={vehicle.id} photos={photos} carName={carName} selected={selectedPhoto} onSelect={(index) => { setSelectedPhoto(index); scrollRef.current?.scrollTo({ y: 0, animated: true }); }} />
       </View> : <VehicleReviews key={vehicle.id} carName={carName} reviews={reviews} onSave={onSaveReview} />}
     </ScrollView>
 
     <SafeAreaView edges={['bottom']} style={styles.footerSafeArea}>
       <View style={styles.footer}><View style={styles.footerPriceBlock}><Text style={styles.secondaryText}>Price</Text><Text style={styles.price}>{formattedPrice} XAF<Text style={styles.priceUnit}> /day</Text></Text></View>
-        <Pressable accessibilityRole="button" disabled={!vehicle.available} onPress={() => setIsBookingSheetVisible(true)} style={({ pressed }) => [styles.bookButton, !vehicle.available && styles.disabled, pressed && styles.pressed]}><Text style={styles.bookText}>{!vehicle.available ? 'Unavailable' : bookingRequest ? 'View request' : 'Request to book'}</Text></Pressable>
+        <Pressable accessibilityRole="button" disabled={!vehicle.available && !pendingRequest && !savedRental} onPress={() => savedRental ? onOpenSavedRental?.(savedRental) : setIsBookingSheetVisible(true)} style={({ pressed }) => [styles.bookButton, !vehicle.available && !pendingRequest && !savedRental && styles.disabled, pressed && styles.pressed]}><Text style={styles.bookText}>{savedRental ? 'View booking' : pendingRequest ? 'View request' : !vehicle.available ? 'Unavailable' : 'Request to book'}</Text></Pressable>
       </View>
     </SafeAreaView>
-    <BookingRequestSheet existingRequest={bookingRequest} onOpenActivity={onOpenActivity} onClose={() => setIsBookingSheetVisible(false)} onMessageOwner={onMessageOwner} onRequestCanceled={onBookingRequestCanceled} onRequestSubmitted={onBookingRequestSubmitted} vehicle={vehicle} visible={isBookingSheetVisible} />
+    <BookingRequestSheet existingRequest={pendingRequest} onOpenActivity={onOpenActivity} onClose={() => setIsBookingSheetVisible(false)} onMessageOwner={onMessageOwner} onRequestCanceled={onBookingRequestCanceled} onRequestSubmitted={onBookingRequestSubmitted} vehicle={vehicle} visible={isBookingSheetVisible} />
   </View>;
 }
 
@@ -133,7 +147,7 @@ const styles = StyleSheet.create({
   backArrow: { transform: [{ rotate: '180deg' }] },
   headerTitle: { color: colors.textPrimary, fontFamily: fonts.medium, fontSize: 16 },
   hero: { backgroundColor: '#F7F7F8', paddingBottom: 20 },
-  heroImageButton: { height: 215, marginHorizontal: 16 },
+  heroImageButton: { height: 270, marginHorizontal: 8 },
   heroImage: { width: '100%', height: '100%' },
   heroUnderline: { height: 2, backgroundColor: '#BCDDF7', marginHorizontal: 52, marginBottom: 21, borderRadius: 20 },
   thumbnails: { paddingHorizontal: layout.screenGutter, gap: 7 },
@@ -174,7 +188,7 @@ const styles = StyleSheet.create({
   emptyGallery: { alignItems: 'center', backgroundColor: colors.backgroundLight, borderRadius: 15, padding: 26, gap: 12 },
   emptyTitle: { fontFamily: fonts.medium, color: colors.textPrimary, fontSize: 15 },
   emptyDescription: { fontFamily: fonts.regular, color: colors.textSecondary, fontSize: 13, lineHeight: 21, textAlign: 'center' },
-  footerSafeArea: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: colors.white, borderTopLeftRadius: 22, borderTopRightRadius: 22, shadowColor: colors.primaryDark, shadowOffset: { width: 0, height: -3 }, shadowOpacity: 0.07, shadowRadius: 12, elevation: 8 },
+  footerSafeArea: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: colors.white, borderTopLeftRadius: 22, borderTopRightRadius: 22, shadowColor: colors.primaryDark, shadowOffset: { width: 0, height: -3 }, shadowOpacity: 0.07, shadowRadius: 12, ...androidShadow(8) },
   footer: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: layout.screenGutter, paddingVertical: 14, gap: 14 },
   footerPriceBlock: { flex: 1, gap: 4 },
   price: { color: colors.primaryBrandBlue, fontSize: 16,  ...moneyText },

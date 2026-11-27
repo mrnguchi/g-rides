@@ -1,3 +1,8 @@
+import { BookingProfilePhoto } from './BookingProfilePhoto';
+import { PickupTimePicker } from './PickupTimePicker';
+import { androidShadow } from '../theme/androidShadow';
+import { useRentals } from '../contexts/RentalContext';
+import { bookingView } from '../services/rentals';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -22,13 +27,15 @@ import {
 
 import { useScreenBackNavigation } from '../hooks/useScreenBackNavigation';
 import { RentalDatePicker } from './RentalDatePicker';
+import { BookingLocationCard } from './BookingLocationCard';
+import { formatActivityDate } from '../utils/activityDates';
 import { colors, fonts, layout, moneyText } from '../theme';
 import type {
   BookingDrivingOption,
   BookingFulfillment,
   BookingRequest,
 } from '../types/booking';
-import type { Vehicle } from '../types/map';
+import type { Coordinate, Vehicle } from '../types/map';
 
 type BookingStep = 'pending' | 'review' | 'sent' | 'setup';
 type ConfirmationMode = 'cancelRequest' | 'discard';
@@ -37,7 +44,7 @@ type BookingRequestSheetProps = {
   existingRequest?: BookingRequest;
   onClose: () => void;
   onOpenActivity?: () => void;
-  onMessageOwner?: () => void;
+  onMessageOwner?: (rentalId?: string) => void;
   onRequestCanceled?: (requestId: string) => void;
   onRequestSubmitted?: (request: BookingRequest) => void;
   vehicle: Vehicle;
@@ -57,7 +64,6 @@ const pickupTimeOptions = ['9:00 AM', '12:00 PM', '3:00 PM', '6:00 PM'];
 const calendarIcon = require('../../assets/images/calendar (1).png');
 const deliveryIcon = require('../../assets/images/fast-delivery.png');
 const driverIcon = require('../../assets/images/driver.png');
-const ownerImage = require('../../assets/images/10007.png');
 const pickupTimeIcon = require('../../assets/images/time-management.png');
 
 function formatMoney(amount: number) {
@@ -113,7 +119,7 @@ function SummaryRow({ emphasized = false, label, value }: SummaryRowProps) {
         {label.includes('XAF') ? <>{label.slice(0, label.indexOf('×') + 1)}<Text style={moneyText}>{label.slice(label.indexOf('×') + 1)}</Text></> : label}
       </Text>
       <Text
-        style={[styles.summaryValue, emphasized && styles.emphasizedSummaryValue]}
+        numberOfLines={2} ellipsizeMode="tail" style={[styles.summaryValue, emphasized && styles.emphasizedSummaryValue]}
       >
         {value}
       </Text>
@@ -132,10 +138,16 @@ export function BookingRequestSheet({
   visible,
 }: BookingRequestSheetProps) {
   const { height } = useWindowDimensions();
+  const rentals = useRentals();
+  const [ownerProfileOpen, setOwnerProfileOpen] = useState(false);
+  const busyRef = useRef(false);
+  const [saving, setSaving] = useState(false);
+  const [contentViewportHeight, setContentViewportHeight] = useState(0);
   const DEPOSIT_XAF = vehicle.rentalTerms?.depositXaf ?? 0;
   const DELIVERY_FEE_XAF = vehicle.rentalTerms?.deliveryFeeXaf ?? 0;
   const CHAUFFEUR_FEE_PER_DAY_XAF = vehicle.rentalTerms?.chauffeurFeePerDayXaf ?? 0;
   const [deliveryAddress, setDeliveryAddress] = useState('');
+  const [deliveryCoordinate, setDeliveryCoordinate] = useState<Coordinate>();
   const [validationError, setValidationError] = useState('');
   const safeAreaInsets = useSafeAreaInsets();
   const dateOptions = useMemo(buildDateOptions, []);
@@ -151,6 +163,7 @@ export function BookingRequestSheet({
   const [hasSubmittedThisSession, setHasSubmittedThisSession] = useState(false);
   const [localRequest, setLocalRequest] = useState<BookingRequest>();
   const [message, setMessage] = useState('');
+  const [customTimeOpen, setCustomTimeOpen] = useState(false);
   const [pickupTime, setPickupTime] = useState(pickupTimeOptions[0]);
   const [startDateKey, setStartDateKey] = useState(dateOptions[0].key);
   const sheetHeight = Math.min(790, height * 0.91);
@@ -183,7 +196,9 @@ export function BookingRequestSheet({
     message.trim().length > 0 || deliveryAddress.trim().length > 0 ||
     pickupTime !== pickupTimeOptions[0] ||
     startDateKey !== dateOptions[0].key;
-  const activeRequest = localRequest ?? existingRequest;
+  const activeRequest = existingRequest ?? localRequest;
+  const storedRequest = rentals.requests.find(r => r.id === activeRequest?.id);
+  const stillPending = !storedRequest || storedRequest.status === 'requested';
 
   const resetDraft = () => {
     setDurationDays(1);
@@ -191,6 +206,7 @@ export function BookingRequestSheet({
     setFulfillment('pickup');
     setMessage('');
     setDeliveryAddress('');
+    setDeliveryCoordinate(undefined);
     setValidationError('');
     setPickupTime(pickupTimeOptions[0]);
     setStartDateKey(dateOptions[0].key);
@@ -204,6 +220,7 @@ export function BookingRequestSheet({
   };
 
   const requestDismiss = () => {
+    if (busyRef.current) return;
     if ((step === 'setup' || step === 'review') && isDraftDirty) {
       setConfirmationMode('discard');
       return;
@@ -256,40 +273,33 @@ export function BookingRequestSheet({
     [isDraftDirty, step],
   );
 
-  const submitRequest = () => {
-    const request: BookingRequest = {
-      bookingReference: `GR${Date.now().toString().slice(-6)}`,
-      chauffeurFeeXaf,
-      createdAt: new Date().toISOString(),
-      depositXaf: DEPOSIT_XAF,
-      drivingOption,
-      durationDays,
-      endDate: formatLongDate(endDate),
-      fulfillment,
-      fulfillmentFeeXaf,
-      id: `booking-request-${vehicle.id}-${Date.now()}`,
-      message: message.trim() || undefined,
-      pickupTime,
-      rentalAmountXaf,
-      startDate: formatLongDate(startDateOption.date),
-      status: 'pending',
-      handoverAddress: fulfillment === 'delivery' ? deliveryAddress.trim() : vehicle.rentalTerms?.pickupLocation,
-      totalDueAfterApprovalXaf,
-      vehicle,
-    };
-
-    setLocalRequest(request);
-    setHasSubmittedThisSession(true);
-    setStep('sent');
-    onRequestSubmitted?.(request);
+  const submitRequest = async () => {
+    if (busyRef.current) return;
+    busyRef.current = true; setSaving(true); setValidationError('');
+    try {
+      const match = pickupTime.match(/(\d+):(\d+)\s*(AM|PM)?/i);
+      if (!match) throw new Error('Choose a pickup time.');
+      let hour = Number(match[1]);
+      if (match[3]) hour = hour % 12 + (match[3].toUpperCase() === 'PM' ? 12 : 0);
+      const start = new Date(startDateOption.date); start.setHours(hour, Number(match[2]), 0, 0);
+      const end = new Date(start); end.setDate(end.getDate() + durationDays);
+      const result = await rentals.submit({ listingId: vehicle.id, startsAt: start.toISOString(), endsAt: end.toISOString(),
+        drivingOption, fulfillment, message: message.trim(),
+        ...(fulfillment === 'delivery' && deliveryCoordinate ? { handover: { ...deliveryCoordinate, address: deliveryAddress.trim() } } : {}) });
+      const request = bookingView(result);
+      setLocalRequest(request); setHasSubmittedThisSession(true); setStep(result.status === 'requested' ? 'sent' : 'pending');
+      onRequestSubmitted?.(request);
+    } catch (e) { setValidationError(e instanceof Error ? e.message : 'Unable to send request. Try again.'); }
+    finally { busyRef.current = false; setSaving(false); }
   };
-
-  const cancelRequest = () => {
-    if (!activeRequest) return;
-    onRequestCanceled?.(activeRequest.id);
-    setLocalRequest(undefined);
-    resetDraft();
-    closeSheet();
+  const cancelRequest = async () => {
+    if (!activeRequest || busyRef.current) return;
+    busyRef.current = true; setSaving(true); setValidationError('');
+    try {
+      await rentals.cancel(activeRequest.id);
+      onRequestCanceled?.(activeRequest.id); setLocalRequest(undefined); resetDraft(); closeSheet();
+    } catch (e) { setConfirmationMode(undefined); setValidationError(e instanceof Error ? e.message : 'Unable to cancel request.'); }
+    finally { busyRef.current = false; setSaving(false); }
   };
 
   const progressStep =
@@ -306,24 +316,23 @@ export function BookingRequestSheet({
     step === 'setup'
       ? 'Choose your dates and rental preferences.'
       : step === 'review'
-        ? 'Confirm everything before sending it to the owner.'
+        ? 'Confirm details'
         : step === 'sent'
           ? 'Follow your request in Activity.'
-          : 'Waiting for the owner to respond.';
+          : 'Awaiting owner approval';
 
   const renderSetup = () => (
-    <ScrollView
+    <ScrollView key="rental-setup"
       contentContainerStyle={styles.content}
       keyboardDismissMode="on-drag"
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
     >
       <View style={styles.vehicleCard}>
-        <Image resizeMode="cover" source={vehicle.image} style={styles.vehicleImage} />
+        <Image resizeMode="contain" source={vehicle.image} style={styles.vehicleImage} />
         <View style={styles.vehicleCopy}>
-          <Text style={styles.vehicleBrand}>{vehicle.brand}</Text>
-          <Text numberOfLines={1} style={styles.vehicleModel}>
-            {vehicle.model}
+          <Text numberOfLines={1} ellipsizeMode="tail" style={styles.vehicleModel}>
+            {vehicle.brand} {vehicle.model}
           </Text>
           <Text style={styles.vehiclePrice}>
             {formatMoney(vehicle.pricePerDayXaf)}
@@ -331,7 +340,6 @@ export function BookingRequestSheet({
           </Text>
         </View>
         <View style={styles.availableBadge}>
-          <View style={styles.availableDot} />
           <Text style={styles.availableText}>Available</Text>
         </View>
       </View>
@@ -374,13 +382,17 @@ export function BookingRequestSheet({
         })}
       </View>
 
+      <Pressable accessibilityRole="button" onPress={()=>setCustomTimeOpen(true)} style={[styles.choiceChip,{alignSelf:'flex-start',marginTop:10},!pickupTimeOptions.includes(pickupTime)&&styles.selectedChoiceChip]}>
+        <Text style={[styles.choiceChipText,{color:colors.primaryBrandBlue}]}>{pickupTimeOptions.includes(pickupTime) ? 'Choose another time' : `Custom time · ${pickupTime}`}</Text>
+      </Pressable>
+      <PickupTimePicker visible={customTimeOpen} value={pickupTime} onClose={()=>setCustomTimeOpen(false)} onConfirm={setPickupTime} />
       <Text style={styles.dateRangeText}>
         Return {formatLongDate(endDate)} at {pickupTime}
       </Text>
 
-      <View style={styles.sectionHeader}>
+      <View style={[styles.sectionHeader, { marginTop: 34 }]}>
         <Image source={driverIcon} style={styles.sectionIcon} />
-        <Text style={styles.sectionTitle}>Driving option</Text>
+        <Text style={styles.sectionTitle}>Who will drive?</Text>
       </View>
       <View style={styles.optionRow}>
         {[
@@ -396,17 +408,20 @@ export function BookingRequestSheet({
             id: 'chauffeur' as const,
             label: 'With driver',
           },
-        ].filter((option) => option.id !== 'chauffeur' || vehicle.rentalTerms?.chauffeurFeePerDayXaf !== undefined).map((option) => {
+        ].map((option) => {
+          const unavailable = option.id === 'chauffeur' && vehicle.rentalTerms?.chauffeurFeePerDayXaf === undefined;
           const selected = drivingOption === option.id;
           return (
             <Pressable
               key={option.id}
               accessibilityRole="radio"
-              accessibilityState={{ checked: selected }}
+              accessibilityState={{ checked: selected, disabled: unavailable }}
+              disabled={unavailable}
               onPress={() => setDrivingOption(option.id)}
               style={({ pressed }) => [
                 styles.optionCard,
                 selected && styles.selectedOptionCard,
+                unavailable && { opacity: 0.6 },
                 pressed && styles.pressed,
               ]}
             >
@@ -418,9 +433,9 @@ export function BookingRequestSheet({
                 />
               </View>
               <Text style={styles.optionLabel}>{option.label}</Text>
-              <Text style={[styles.optionDescription, option.description.includes('XAF') && moneyText]}>{option.description}</Text>
+              <Text style={[styles.optionDescription, !unavailable && option.description.includes('XAF') && moneyText]}>{unavailable ? 'Not offered for this car' : option.description}</Text>
               <View style={[styles.radio, selected && styles.selectedRadio]}>
-                {selected && <View style={styles.radioDot} />}
+                {selected && <Ionicons name="checkmark" size={13} color={colors.white} />}
               </View>
             </Pressable>
           );
@@ -429,7 +444,7 @@ export function BookingRequestSheet({
 
       <View style={styles.sectionHeader}>
         <Image source={deliveryIcon} style={styles.sectionIcon} />
-        <Text style={styles.sectionTitle}>Get the car</Text>
+        <Text style={styles.sectionTitle}>How will you get the car?</Text>
       </View>
       <View style={styles.optionRow}>
         {[
@@ -445,17 +460,20 @@ export function BookingRequestSheet({
             id: 'delivery' as const,
             label: 'Delivery',
           },
-        ].filter((option) => option.id !== 'delivery' || vehicle.rentalTerms?.deliveryFeeXaf !== undefined).map((option) => {
+        ].map((option) => {
+          const unavailable = option.id === 'delivery' && vehicle.rentalTerms?.deliveryFeeXaf === undefined;
           const selected = fulfillment === option.id;
           return (
             <Pressable
               key={option.id}
               accessibilityRole="radio"
-              accessibilityState={{ checked: selected }}
+              accessibilityState={{ checked: selected, disabled: unavailable }}
+              disabled={unavailable}
               onPress={() => setFulfillment(option.id)}
               style={({ pressed }) => [
                 styles.optionCard,
                 selected && styles.selectedOptionCard,
+                unavailable && { opacity: 0.6 },
                 pressed && styles.pressed,
               ]}
             >
@@ -467,19 +485,20 @@ export function BookingRequestSheet({
                 />
               </View>
               <Text style={styles.optionLabel}>{option.label}</Text>
-              <Text style={[styles.optionDescription, option.description.includes('XAF') && moneyText]}>{option.description}</Text>
+              <Text style={[styles.optionDescription, !unavailable && option.description.includes('XAF') && moneyText]}>{unavailable ? 'Not offered for this car' : option.description}</Text>
               <View style={[styles.radio, selected && styles.selectedRadio]}>
-                {selected && <View style={styles.radioDot} />}
+                {selected && <Ionicons name="checkmark" size={13} color={colors.white} />}
               </View>
             </Pressable>
           );
         })}
       </View>
 
-      {fulfillment === 'delivery' ? <>
-        <Text style={styles.inputLabel}>Delivery address</Text>
-        <TextInput value={deliveryAddress} onChangeText={(value) => { setDeliveryAddress(value); setValidationError(''); }} placeholder="Street, neighbourhood, and city" placeholderTextColor={colors.textSecondary} style={styles.messageInput} maxLength={250} />
-      </> : <Text style={styles.dateRangeText}>Pickup: {vehicle.rentalTerms?.pickupLocation ?? 'Confirm pickup location with the owner'}</Text>}
+      <BookingLocationCard key={`${vehicle.id}-${fulfillment}`} delivery={fulfillment === 'delivery'} pickup={vehicle.coordinate}
+        expandedHeight={contentViewportHeight > 0 ? contentViewportHeight - 14 : undefined}
+        pickupLabel={vehicle.rentalTerms?.pickupLocation ?? 'Confirm pickup location with the owner'}
+        value={deliveryCoordinate} address={deliveryAddress}
+        onConfirm={(coordinate, address) => { setDeliveryCoordinate(coordinate); setDeliveryAddress(address); setValidationError(''); }} />
       {!!validationError && <Text accessibilityRole="alert" style={[styles.dateRangeText, { color: colors.error }]}>{validationError}</Text>}
       <Text style={styles.inputLabel}>Message to the owner (optional)</Text>
       <TextInput
@@ -498,26 +517,28 @@ export function BookingRequestSheet({
   );
 
   const renderReview = () => (
-    <ScrollView
+    <ScrollView key="rental-review"
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
     >
-      <View style={styles.reviewVehicleCard}>
-        <Image source={vehicle.image} style={styles.reviewVehicleImage} />
-        <View style={styles.reviewVehicleCopy}>
-          <Text style={styles.vehicleBrand}>{vehicle.brand}</Text>
-          <Text numberOfLines={1} style={styles.reviewVehicleName}>
-            {vehicle.model}
+      <View style={styles.vehicleCard}>
+        <Image resizeMode="contain" source={vehicle.image} style={styles.vehicleImage} />
+        <View style={styles.vehicleCopy}>
+          <Text numberOfLines={1} ellipsizeMode="tail" style={styles.vehicleModel}>
+            {vehicle.brand} {vehicle.model}
           </Text>
-          <View style={styles.reviewRatingRow}>
-            <Ionicons color={colors.warning} name="star" size={14} />
-            <Text style={styles.reviewRating}>{vehicle.rating.toFixed(1)}</Text>
-            <Text style={styles.reviewAvailable}>Available</Text>
-          </View>
+          <Text style={styles.vehiclePrice}>
+            {formatMoney(vehicle.pricePerDayXaf)}
+            <Text style={styles.vehiclePriceUnit}> / day</Text>
+          </Text>
+        </View>
+        <View style={styles.availableBadge}>
+          <Text style={styles.availableText}>Available</Text>
         </View>
       </View>
 
       <Text style={styles.reviewSectionTitle}>Your rental</Text>
+        {!!validationError && <Text accessibilityRole="alert" style={{ color: colors.error }}>{validationError}</Text>}
       <View style={styles.reviewDetailCard}>
         <View style={styles.reviewDetailRow}>
           <View style={styles.reviewDetailIcon}>
@@ -526,13 +547,13 @@ export function BookingRequestSheet({
           <View style={styles.reviewDetailCopy}>
             <Text style={styles.reviewDetailLabel}>Dates</Text>
             <Text style={styles.reviewDetailValue}>
-              {formatLongDate(startDateOption.date)} – {formatLongDate(endDate)}
+              {startDateOption.date.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})} – {endDate.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})}
             </Text>
             <Text style={styles.reviewDetailHelper}>
               {durationDays} {durationDays === 1 ? 'day' : 'days'} · {pickupTime}
             </Text>
           </View>
-          <Pressable onPress={() => setStep('setup')}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Change rental details" onPress={() => setStep('setup')} style={{minHeight:44,justifyContent:'center',paddingLeft:4}}>
             <Text style={styles.changeText}>Change</Text>
           </Pressable>
         </View>
@@ -547,7 +568,7 @@ export function BookingRequestSheet({
               {drivingOption === 'selfDrive' ? 'Self drive' : 'Chauffeur-assisted'}
             </Text>
           </View>
-          <Pressable onPress={() => setStep('setup')}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Change rental details" onPress={() => setStep('setup')} style={{minHeight:44,justifyContent:'center',paddingLeft:4}}>
             <Text style={styles.changeText}>Change</Text>
           </Pressable>
         </View>
@@ -557,12 +578,12 @@ export function BookingRequestSheet({
             <Image source={deliveryIcon} style={styles.reviewIconImage} />
           </View>
           <View style={styles.reviewDetailCopy}>
-            <Text style={styles.reviewDetailLabel}>Vehicle handover</Text>
-            <Text style={styles.reviewDetailValue}>
+            <Text style={styles.reviewDetailLabel}>{fulfillment === 'pickup' ? 'Pickup location' : 'Delivery location'}</Text>
+            <Text numberOfLines={2} ellipsizeMode="tail" style={styles.reviewDetailValue}>
               {fulfillment === 'pickup' ? vehicle.rentalTerms?.pickupLocation ?? 'Confirm with owner' : deliveryAddress.trim()}
             </Text>
           </View>
-          <Pressable onPress={() => setStep('setup')}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Change rental details" onPress={() => setStep('setup')} style={{minHeight:44,justifyContent:'center',paddingLeft:4}}>
             <Text style={styles.changeText}>Change</Text>
           </Pressable>
         </View>
@@ -614,7 +635,8 @@ export function BookingRequestSheet({
 
   const renderSent = () => (
     <ScrollView
-      contentContainerStyle={[styles.content, styles.statusContent]}
+      style={styles.sentScroll}
+      contentContainerStyle={[styles.content, styles.sentContent]}
       showsVerticalScrollIndicator={false}
     >
       <View style={styles.successIconOuter}>
@@ -622,30 +644,9 @@ export function BookingRequestSheet({
           <Ionicons color={colors.white} name="checkmark" size={38} />
         </View>
       </View>
-      <Text style={styles.statusTitle}>Booking request sent</Text>
-<Text style={styles.statusDescription}>Your booking request is awaiting owner approval. Follow its progress in Activity. No payment is required yet.</Text>
-
-
-      {activeRequest && (
-        <View style={styles.referenceCard}>
-          <Text style={styles.referenceLabel}>REQUEST REFERENCE</Text>
-          <Text style={styles.referenceValue}>{activeRequest.bookingReference}</Text>
-          <View style={styles.pendingPill}>
-            <Ionicons color={colors.warning} name="time-outline" size={15} />
-            <Text style={styles.pendingPillText}>Awaiting owner response</Text>
-          </View>
-        </View>
-      )}
-
-      <View style={styles.responseHint}>
-        <Image source={driverIcon} style={styles.responseHintIcon} />
-        <View style={styles.responseHintCopy}>
-          <Text style={styles.responseHintTitle}>Continue in Activity</Text>
-          <Text style={styles.responseHintText}>
-            View your request, message the owner, or cancel before approval.
-          </Text>
-        </View>
-      </View>
+      <Text style={styles.statusTitle}>Request sent</Text>
+      <Text style={styles.statusDescription}>Awaiting owner approval.</Text>
+      {activeRequest && <Text style={styles.sentReference}>Reference {activeRequest.bookingReference}</Text>}
     </ScrollView>
   );
 
@@ -653,50 +654,39 @@ export function BookingRequestSheet({
     if (!activeRequest) return renderSent();
 
     return (
-      <ScrollView
+      <ScrollView key="pending-request"
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.pendingHeaderCard}>
-          <View style={styles.pendingStatusIcon}>
-            <Ionicons color={colors.warning} name="time-outline" size={28} />
-          </View>
-          <View style={styles.pendingHeaderCopy}>
-            <Text style={styles.pendingHeaderTitle}>Awaiting confirmation</Text>
-            <Text style={styles.pendingHeaderText}>
-              The owner is reviewing your request. No payment is required yet.
-            </Text>
-          </View>
-        </View>
-
-        <View style={styles.pendingVehicleCard}>
-          <Image source={vehicle.image} style={styles.pendingVehicleImage} />
-          <View style={styles.pendingVehicleCopy}>
-            <Text style={styles.vehicleBrand}>{vehicle.brand}</Text>
-            <Text numberOfLines={1} style={styles.pendingVehicleName}>
-              {vehicle.model}
+        <View style={styles.vehicleCard}>
+          <Image resizeMode="contain" source={vehicle.image} style={styles.vehicleImage} />
+          <View style={styles.vehicleCopy}>
+            <Text numberOfLines={1} ellipsizeMode="tail" style={styles.vehicleModel}>
+              {vehicle.brand} {vehicle.model}
             </Text>
             <Text style={styles.pendingReference}>
-              Request #{activeRequest.bookingReference}
+              Reference {activeRequest.bookingReference}
             </Text>
           </View>
         </View>
 
+        {!stillPending && <Text style={{ color: colors.primaryBrandBlue }}>This request has been updated. Open Activity for its current status.</Text>}
         <Text style={styles.reviewSectionTitle}>Request summary</Text>
+        {!!validationError && <Text accessibilityRole="alert" style={{ color: colors.error }}>{validationError}</Text>}
         <View style={styles.requestSummaryCard}>
-          <SummaryRow label="Start" value={activeRequest.startDate} />
-          <SummaryRow label="Return" value={activeRequest.endDate} />
+          <SummaryRow label="Start" value={formatActivityDate(activeRequest.startDate)} />
+          <SummaryRow label="Return" value={formatActivityDate(activeRequest.endDate)} />
           <SummaryRow label="Pickup time" value={activeRequest.pickupTime} />
           <SummaryRow
             label="Driving option"
             value={
               activeRequest.drivingOption === 'selfDrive'
                 ? 'Self drive'
-                : 'Chauffeur-assisted'
+                : 'With driver'
             }
           />
           <SummaryRow
-            label="Vehicle handover"
+            label={activeRequest.fulfillment === 'pickup' ? 'Pickup location' : 'Delivery location'}
             value={activeRequest.handoverAddress ?? (activeRequest.fulfillment === 'pickup' ? 'Pick up' : 'Delivery')}
           />
           <SummaryRow
@@ -706,31 +696,28 @@ export function BookingRequestSheet({
           />
         </View>
 
-        <View style={styles.ownerWaitingCard}>
-          <Image source={ownerImage} style={styles.ownerAvatar} />
+        <Pressable accessibilityRole="button" accessibilityLabel="View car owner profile" onPress={()=>setOwnerProfileOpen(true)} style={styles.ownerWaitingCard}>
+          <BookingProfilePhoto uri={activeRequest.ownerPhotoUrl} name={activeRequest.ownerName || 'Car owner'} />
           <View style={styles.ownerWaitingCopy}>
-            <Text style={styles.ownerWaitingName}>Munoh N.</Text>
-            <Text style={styles.ownerWaitingMeta}>Car owner</Text>
+            <Text numberOfLines={1} style={styles.ownerWaitingName}>{activeRequest.ownerName || 'Car owner'}</Text>
+            <Text style={styles.ownerWaitingMeta}>View owner profile</Text>
           </View>
-          <Pressable
-            accessibilityLabel="Message car owner"
-            accessibilityRole="button"
-            onPress={() => {
-              closeSheet();
-              onMessageOwner?.();
-            }}
-            style={({ pressed }) => [styles.messageOwnerIcon, pressed && styles.pressed]}
-          >
-            <Ionicons
-              color={colors.primaryBrandBlue}
-              name="chatbubble-ellipses-outline"
-              size={21}
-            />
-          </Pressable>
-        </View>
+          <Ionicons name="chevron-forward" size={20} color={colors.primaryBrandBlue} />
+        </Pressable>
+        <Modal visible={ownerProfileOpen} transparent animationType="fade" onRequestClose={()=>setOwnerProfileOpen(false)}>
+          <View style={{flex:1,justifyContent:'center',padding:24,backgroundColor:'rgba(15,23,42,0.45)'}}>
+            <Pressable style={StyleSheet.absoluteFill} accessibilityLabel="Close owner profile" onPress={()=>setOwnerProfileOpen(false)} />
+            <View accessibilityViewIsModal style={{backgroundColor:colors.white,borderRadius:24,padding:24,gap:16}}>
+              <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}><Text style={styles.sectionTitle}>Car owner</Text><Pressable accessibilityRole="button" accessibilityLabel="Close owner profile" onPress={()=>setOwnerProfileOpen(false)} hitSlop={12}><Ionicons name="close" size={24} color={colors.textPrimary} /></Pressable></View>
+              <View style={[styles.ownerWaitingCard,{marginTop:0}]}><BookingProfilePhoto uri={activeRequest.ownerPhotoUrl} name={activeRequest.ownerName || 'Car owner'} /><View style={styles.ownerWaitingCopy}><Text style={styles.ownerWaitingName}>{activeRequest.ownerName || 'Car owner'}</Text><Text style={styles.ownerWaitingMeta}>Owner of this vehicle</Text></View></View>
+              <View style={{padding:16,borderRadius:16,backgroundColor:colors.backgroundLight}}><Text style={styles.reviewDetailLabel}>Vehicle in this request</Text><Text style={styles.reviewDetailValue}>{vehicle.brand} {vehicle.model}{vehicle.modelYear ? ' · '+vehicle.modelYear : ''}</Text></View>
+            </View>
+          </View>
+        </Modal>
 
         <Pressable
           accessibilityRole="button"
+          disabled={saving || !stillPending}
           onPress={() => setConfirmationMode('cancelRequest')}
           style={({ pressed }) => [styles.cancelRequestButton, pressed && styles.pressed]}
         >
@@ -745,7 +732,7 @@ export function BookingRequestSheet({
       return (
         <Pressable
           accessibilityRole="button"
-          onPress={() => { if (fulfillment === 'delivery' && deliveryAddress.trim().length < 8) { setValidationError('Enter a complete delivery address.'); return; } setValidationError(''); setStep('review'); }}
+          onPress={() => { if (fulfillment === 'delivery' && !deliveryCoordinate) { setValidationError('Choose and confirm your delivery location on the map.'); return; } setValidationError(''); setStep('review'); }}
           style={({ pressed }) => [styles.primaryButton, pressed && styles.primaryPressed]}
         >
           <Text style={styles.primaryButtonText}>Review request</Text>
@@ -758,34 +745,25 @@ export function BookingRequestSheet({
       return (
         <Pressable
           accessibilityRole="button"
-          onPress={submitRequest}
+          disabled={saving}
+          onPress={() => void submitRequest()}
           style={({ pressed }) => [styles.primaryButton, pressed && styles.primaryPressed]}
         >
           <Ionicons color={colors.white} name="paper-plane-outline" size={19} />
-          <Text style={styles.primaryButtonText}>Send booking request</Text>
+          <Text style={styles.primaryButtonText}>{saving ? 'Sending…' : 'Send booking request'}</Text>
         </Pressable>
       );
     }
 
     if (step === 'sent') {
       return (
-        <View style={styles.sentActions}>
-          <Pressable
-            accessibilityRole="button"
-            onPress={closeSheet}
-            style={({ pressed }) => [styles.secondaryButton, pressed && styles.pressed]}
-          >
-            <Text style={styles.secondaryButtonText}>Done</Text>
-          </Pressable>
           <Pressable
             accessibilityRole="button"
             onPress={() => { closeSheet(); onOpenActivity?.(); }}
-            style={({ pressed }) => [styles.primaryButton, styles.flexButton, pressed && styles.primaryPressed]}
+            style={({ pressed }) => [styles.primaryButton, pressed && styles.primaryPressed]}
           >
-            <Text style={styles.primaryButtonText}>Go to Activity</Text>
-            <Ionicons color={colors.white} name="arrow-forward" size={20} />
+            <Text style={styles.primaryButtonText}>View in Activity</Text>
           </Pressable>
-        </View>
       );
     }
 
@@ -794,12 +772,13 @@ export function BookingRequestSheet({
         accessibilityRole="button"
         onPress={() => {
           closeSheet();
-          onMessageOwner?.();
+          if (!stillPending) onOpenActivity?.();
+          else onMessageOwner?.(activeRequest?.id);
         }}
         style={({ pressed }) => [styles.primaryButton, pressed && styles.primaryPressed]}
       >
         <Ionicons color={colors.white} name="chatbubble-ellipses-outline" size={20} />
-        <Text style={styles.primaryButtonText}>Message owner</Text>
+        <Text style={styles.primaryButtonText}>{stillPending ? 'Message owner' : 'View in Activity'}</Text>
       </Pressable>
     );
   };
@@ -825,8 +804,9 @@ export function BookingRequestSheet({
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           pointerEvents="box-none"
+          style={{ height: sheetHeight, maxHeight: sheetHeight }}
         >
-          <View style={[styles.sheet, { height: sheetHeight }]}>
+          <View style={styles.sheet}>
               <View style={styles.dragArea} {...dragResponder.panHandlers}>
                 <View style={styles.handle} />
               </View>
@@ -849,15 +829,15 @@ export function BookingRequestSheet({
                       size={22}
                     />
                   </Pressable>
-                ) : (
-                  <View style={styles.headerButtonSpacer} />
-                )}
+                ) : null}
 
                 <View style={styles.headerCopy}>
+                  {step !== 'sent' && <>
                   <Text style={styles.title}>{title}</Text>
-                  <Text numberOfLines={1} style={styles.subtitle}>
+                  <Text style={styles.subtitle}>
                     {subtitle}
                   </Text>
+                  </>}
                 </View>
 
                 <Pressable
@@ -866,11 +846,11 @@ export function BookingRequestSheet({
                   onPress={requestDismiss}
                   style={({ pressed }) => [styles.headerCloseButton, pressed && styles.pressed]}
                 >
-                  <Ionicons color={colors.textSecondary} name="close" size={20} />
+                  <Ionicons color={colors.textSecondary} name="close" size={28} />
                 </Pressable>
               </View>
 
-              {step !== 'pending' && <View accessibilityLabel={`Step ${progressStep} of 3`} style={styles.progressRow}>
+              {(step === 'setup' || step === 'review') && <View accessibilityLabel={`Step ${progressStep} of 3`} style={styles.progressRow}>
                 {[1, 2, 3].map((progress) => (
                   <View
                     key={progress}
@@ -882,7 +862,7 @@ export function BookingRequestSheet({
                 ))}
               </View>}
 
-              <View style={styles.body}>
+              <View style={styles.body} onLayout={(event) => setContentViewportHeight(event.nativeEvent.layout.height)}>
                 {step === 'setup'
                   ? renderSetup()
                   : step === 'review'
@@ -895,6 +875,7 @@ export function BookingRequestSheet({
               <View
                 style={[
                   styles.footer,
+                  step === 'sent' && { borderTopWidth: 0 },
                   { paddingBottom: Math.max(12, bottomSafeArea + 8) },
                 ]}
               >
@@ -977,6 +958,9 @@ export function BookingRequestSheet({
 }
 
 const styles = StyleSheet.create({
+  sentScroll: { flex: 1, minHeight: 0 },
+  sentContent: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 22 },
+  sentReference: { color: colors.textSecondary, fontFamily: fonts.regular, fontSize: 12, marginTop: 22 },
   modalRoot: {
     flex: 1,
     justifyContent: 'flex-end',
@@ -986,6 +970,8 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(15, 23, 42, 0.55)',
   },
   sheet: {
+    flex: 1,
+    minHeight: 0,
     overflow: 'hidden',
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
@@ -1003,7 +989,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.borderGray,
   },
   header: {
-    height: 58,
+    minHeight: 70,
+    paddingVertical: 10,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
@@ -1022,8 +1009,9 @@ const styles = StyleSheet.create({
     height: 40,
   },
   headerCloseButton: {
-    width: 34,
-    height: 34,
+    backgroundColor: colors.backgroundLight,
+    width: 44,
+    height: 44,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 17,
@@ -1057,10 +1045,11 @@ const styles = StyleSheet.create({
     backgroundColor: colors.borderGray,
   },
   activeProgressSegment: {
-    backgroundColor: colors.primaryBrandBlue,
+    backgroundColor: colors.orange,
   },
   body: {
     flex: 1,
+    minHeight: 0,
   },
   content: {
     paddingHorizontal: layout.screenGutter,
@@ -1072,7 +1061,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
     borderRadius: 15,
-    backgroundColor: '#EDF4FE',
+    backgroundColor: colors.surfaceGray,
     padding: 8,
   },
   vehicleImage: {
@@ -1094,13 +1083,12 @@ const styles = StyleSheet.create({
   vehicleModel: {
     color: colors.textPrimary,
     fontFamily: fonts.semiBold,
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: '600',
-    marginTop: 3,
   },
   vehiclePrice: {
     color: colors.primaryBrandBlue,
-    fontSize: 14,
+    fontSize: 13,
     marginTop: 7,
    ...moneyText },
   vehiclePriceUnit: {
@@ -1238,17 +1226,14 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   optionCard: {
-    minHeight: 108,
+    minHeight: 118,
     flex: 1,
-    borderWidth: 1.2,
-    borderColor: colors.borderGray,
     borderRadius: 15,
-    backgroundColor: colors.white,
+    backgroundColor: colors.backgroundLight,
     padding: 12,
   },
   selectedOptionCard: {
-    borderColor: colors.primaryBrandBlue,
-    backgroundColor: '#EDF4FE',
+    backgroundColor: colors.primaryBrandBlue + '08',
   },
   optionIcon: {
     width: 37,
@@ -1256,7 +1241,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 11,
-    backgroundColor: '#EDF4FE',
+    backgroundColor: colors.backgroundLight,
   },
   selectedOptionIcon: {
     backgroundColor: colors.primaryBrandBlue,
@@ -1269,7 +1254,7 @@ const styles = StyleSheet.create({
     marginTop: 9,
   },
   optionDescription: {
-    maxWidth: '82%',
+    maxWidth: '100%',
     color: colors.textSecondary,
     fontFamily: fonts.regular,
     fontSize: 10.8,
@@ -1290,6 +1275,7 @@ const styles = StyleSheet.create({
   },
   selectedRadio: {
     borderColor: colors.primaryBrandBlue,
+    backgroundColor: colors.primaryBrandBlue,
   },
   radioDot: {
     width: 9,
@@ -1331,7 +1317,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 13,
     borderRadius: 15,
-    backgroundColor: '#EDF4FE',
+    backgroundColor: colors.surfaceGray,
     padding: 9,
   },
   reviewVehicleImage: {
@@ -1379,28 +1365,25 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   reviewDetailCard: {
-    borderRadius: 15,
-    backgroundColor: colors.white,
-    paddingHorizontal: 13,
-    shadowColor: colors.primaryDark,
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.07,
-    shadowRadius: 8,
-    elevation: 3,
+    borderRadius: 20,
+    backgroundColor: colors.backgroundLight,
+    paddingHorizontal: 16,
+    paddingVertical: 4,
   },
   reviewDetailRow: {
-    minHeight: 72,
+    minHeight: 84,
+    paddingVertical: 16,
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
+    alignItems: 'flex-start',
+    gap: 12,
   },
   reviewDetailIcon: {
-    width: 39,
-    height: 39,
+    width: 36,
+    height: 36,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 12,
-    backgroundColor: '#EDF4FE',
+    borderRadius: 11,
+    backgroundColor: colors.surfaceGray,
   },
   reviewIconImage: {
     width: 21,
@@ -1418,11 +1401,10 @@ const styles = StyleSheet.create({
   },
   reviewDetailValue: {
     color: colors.textPrimary,
-    fontFamily: fonts.semiBold,
-    fontSize: 12.5,
-    fontWeight: '600',
-    lineHeight: 18,
-    marginTop: 3,
+    fontFamily: fonts.medium,
+    fontSize: 13,
+    lineHeight: 20,
+    marginTop: 5,
   },
   reviewDetailHelper: {
     color: colors.textSecondary,
@@ -1432,7 +1414,8 @@ const styles = StyleSheet.create({
   },
   reviewDivider: {
     height: 1,
-    backgroundColor: '#EEF1F5',
+    marginLeft: 48,
+    backgroundColor: colors.borderGray + '70',
   },
   changeText: {
     color: colors.primaryBrandBlue,
@@ -1445,7 +1428,7 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     gap: 10,
     borderRadius: 14,
-    backgroundColor: '#EDF4FE',
+    backgroundColor: colors.backgroundLight,
     padding: 13,
   },
   messagePreviewText: {
@@ -1456,36 +1439,36 @@ const styles = StyleSheet.create({
     lineHeight: 18,
   },
   priceCard: {
-    borderRadius: 15,
-    backgroundColor: colors.white,
-    paddingHorizontal: 14,
-    shadowColor: colors.primaryDark,
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.07,
-    shadowRadius: 8,
-    elevation: 3,
+    borderRadius: 20,
+    backgroundColor: colors.backgroundLight,
+    paddingHorizontal: 16,
+    paddingVertical: 6,
   },
   summaryRow: {
-    minHeight: 43,
+    minHeight: 52,
+    paddingVertical: 12,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 12,
+    gap: 16,
     borderBottomWidth: 1,
-    borderBottomColor: '#EEF1F5',
+    borderBottomColor: colors.borderGray + '70',
   },
   emphasizedSummaryRow: {
     minHeight: 55,
     borderBottomWidth: 0,
   },
   summaryLabel: {
-    minWidth: 0,
+    minWidth: 78,
     flex: 1,
     color: colors.textSecondary,
     fontFamily: fonts.regular,
     fontSize: 12.5,
   },
   summaryValue: {
+    flexShrink: 1,
+    maxWidth: '60%',
+    lineHeight: 20,
     color: colors.textPrimary,
     fontSize: 13,
     textAlign: 'right',
@@ -1505,7 +1488,7 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     gap: 9,
     borderRadius: 13,
-    backgroundColor: '#EDF4FE',
+    backgroundColor: colors.backgroundLight,
     padding: 12,
     marginTop: 14,
   },
@@ -1556,7 +1539,7 @@ const styles = StyleSheet.create({
     width: '100%',
     alignItems: 'center',
     borderRadius: 16,
-    backgroundColor: '#EDF4FE',
+    backgroundColor: colors.backgroundLight,
     padding: 18,
     marginTop: 26,
   },
@@ -1597,7 +1580,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 11,
     borderRadius: 14,
-    backgroundColor: '#EDF4FE',
+    backgroundColor: colors.backgroundLight,
     padding: 13,
     marginTop: 15,
   },
@@ -1662,7 +1645,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
     borderRadius: 15,
-    backgroundColor: '#EDF4FE',
+    backgroundColor: colors.surfaceGray,
     padding: 8,
     marginTop: 14,
   },
@@ -1689,14 +1672,10 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   requestSummaryCard: {
-    borderRadius: 15,
-    backgroundColor: colors.white,
-    paddingHorizontal: 14,
-    shadowColor: colors.primaryDark,
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.07,
-    shadowRadius: 8,
-    elevation: 3,
+    borderRadius: 20,
+    backgroundColor: colors.backgroundLight,
+    paddingHorizontal: 16,
+    paddingVertical: 6,
   },
   ownerWaitingCard: {
     minHeight: 72,
@@ -1704,7 +1683,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
     borderRadius: 15,
-    backgroundColor: '#EDF4FE',
+    backgroundColor: colors.backgroundLight,
     padding: 11,
     marginTop: 16,
   },
@@ -1712,7 +1691,7 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: '#EDF4FE',
+    backgroundColor: colors.backgroundLight,
   },
   ownerWaitingCopy: {
     minWidth: 0,
@@ -1736,7 +1715,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 20,
-    backgroundColor: '#EDF4FE',
+    backgroundColor: colors.backgroundLight,
   },
   cancelRequestButton: {
     alignSelf: 'center',
@@ -1751,6 +1730,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   footer: {
+    flexShrink: 0,
     borderTopWidth: 1,
     borderTopColor: '#EEF1F5',
     backgroundColor: colors.white,
@@ -1770,7 +1750,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.2,
     shadowRadius: 7,
-    elevation: 4,
+    ...androidShadow(4),
   },
   flexButton: {
     flex: 1.35,
@@ -1827,7 +1807,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 7 },
     shadowOpacity: 0.22,
     shadowRadius: 14,
-    elevation: 14,
+    ...androidShadow(14),
   },
   confirmationIcon: {
     width: 54,
@@ -1835,7 +1815,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 27,
-    backgroundColor: '#EDF4FE',
+    backgroundColor: colors.backgroundLight,
   },
   dangerConfirmationIcon: {
     backgroundColor: '#FDECEC',

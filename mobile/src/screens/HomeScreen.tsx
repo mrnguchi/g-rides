@@ -1,3 +1,12 @@
+import { NotificationButton } from '../components/NotificationButton';
+import { CircleLoader } from '../components/CircleLoader';
+import { RentalRefreshControl, RentalRefreshIndicator } from '../components/RentalRefreshControl';
+import { CarCardImage } from '../components/CarCardImage';
+import { androidShadow } from '../theme/androidShadow';
+import { distanceKm } from '../utils/distance';
+import { useRentals } from '../contexts/RentalContext';
+import { listingVehicle } from '../services/rentals';
+import { RentalSyncStatus } from '../components/RentalSyncStatus';
 import { CarSearchBar } from '../components/CarSearchBar';
 import { ListingCarCard } from '../components/ListingCarCard';
 import { AppIcon } from '../components/AppIcon';
@@ -5,7 +14,6 @@ import { StatusBar } from 'expo-status-bar';
 import * as Location from 'expo-location';
 import { useEffect, useMemo, useState } from 'react';
 import {
-  ActivityIndicator,
   Image,
   Pressable,
   ScrollView,
@@ -36,7 +44,8 @@ import type { RentalRecord } from '../types/rental';
 import type { DiscoverCategory } from '../types/navigation';
 
 const homeLocationIcon = require('../../assets/images/home-location-icon.png');
-const profileImage = require('../../assets/images/10075.jpeg');
+import { useProfile } from '../contexts/ProfileContext';
+import { ProfileAvatar } from '../components/ProfileAvatar';
 const brands = [
   { name: 'Toyota', image: require('../../assets/images/brands/toyota.png') },
   { name: 'BMW', image: require('../../assets/images/brands/bmw.png') },
@@ -84,6 +93,9 @@ function formatAddress(
 }
 
 type HomeScreenProps = {
+  onOpenNotification?: (id: string) => void;
+  notificationStatus?: string;
+  rentals?: RentalRecord[];
   notifications?: AppNotification[];
   onClearNotifications?: () => void;
   onMarkAllNotificationsRead?: () => void;
@@ -96,6 +108,8 @@ type HomeScreenProps = {
 };
 
 export function HomeScreen({
+  onOpenNotification, notificationStatus,
+  rentals = [],
   notifications = [],
   onClearNotifications,
   onMarkAllNotificationsRead,
@@ -106,6 +120,9 @@ export function HomeScreen({
   onTabPress,
   unreadMessagesCount = 0,
 }: HomeScreenProps) {
+  const { profile } = useProfile();
+  const { listings } = useRentals();
+  const vehicles = useMemo(() => listings.map(listingVehicle), [listings]);
   const [activeBrand, setActiveBrand] = useState<string | null>(null);
   const [center, setCenter] = useState<Coordinate>(BONASSAMA_COORDINATE);
   const [isLocating, setIsLocating] = useState(true);
@@ -116,11 +133,7 @@ export function HomeScreen({
   const unreadNotificationCount = notifications.filter(
     (notification) => !notification.read,
   ).length;
-  const homeRentals = [
-    MOCK_RENTAL_HISTORY.find(({ id }) => id === 'rental-completed-yaris-2010'),
-    MOCK_UPCOMING_RENTALS.find(({ id }) => id === 'rental-upcoming-4runner'),
-    MOCK_RENTAL_HISTORY.find(({ id }) => id === 'rental-canceled-yaris-2012'),
-  ].filter((rental): rental is RentalRecord => Boolean(rental));
+  const homeRentals = rentals;
 
   useEffect(() => {
     let isMounted = true;
@@ -193,7 +206,7 @@ export function HomeScreen({
   const filteredVehicles = useMemo(() => {
     const normalizedQuery = searchQuery.trim().toLowerCase();
 
-    return MOCK_HOME_VEHICLES.filter((vehicle) => {
+    return vehicles.filter((vehicle) => {
       const matchesBrand = !activeBrand || vehicle.brand === activeBrand;
       const matchesSearch =
         !normalizedQuery ||
@@ -202,40 +215,21 @@ export function HomeScreen({
           .includes(normalizedQuery);
 
       return matchesBrand && vehicle.available && matchesSearch;
-    });
-  }, [activeBrand, searchQuery]);
+    }).sort((a, b) => Number(b.id === 'toyota-4runner') - Number(a.id === 'toyota-4runner'));
+  }, [activeBrand, searchQuery, vehicles]);
 
-  const nearbyVehicles = useMemo(
-    () =>
-      filteredVehicles.map((vehicle) => ({
-        ...vehicle,
-        coordinate: {
-          latitude:
-            center.latitude +
-            (vehicle.coordinate.latitude - BONASSAMA_COORDINATE.latitude),
-          longitude:
-            center.longitude +
-            (vehicle.coordinate.longitude - BONASSAMA_COORDINATE.longitude),
-        },
-      })),
-    [center.latitude, center.longitude, filteredVehicles],
-  );
-  const popularVehicles = useMemo(
-    () =>
-      ['toyota-4runner', 'toyota-yaris-2013', 'toyota-yaris-2012']
-        .flatMap((vehicleId) => {
-          const vehicle = nearbyVehicles.find(({ id }) => id === vehicleId);
-          return vehicle ? [vehicle] : [];
-        }),
-    [nearbyVehicles],
-  );
+  const nearbyVehicles = useMemo(() => filteredVehicles.map(vehicle => ({
+    ...vehicle, distanceKm: distanceKm(center, vehicle.coordinate),
+  })).sort((a,b) => a.distanceKm-b.distanceKm), [center, filteredVehicles]);
+  const popularVehicles = nearbyVehicles.slice(0,3);
 
   return (
     <View style={styles.screen}>
-      <StatusBar style="light" />
+      <StatusBar style="dark" />
 
       <View style={styles.contentFrame}>
         <SafeAreaView edges={['top']} style={styles.header}>
+          <RentalSyncStatus />
           <View style={styles.headerTopRow}>
             <View style={styles.locationContainer}>
               <Text style={styles.locationCaption}>Your Location</Text>
@@ -249,26 +243,13 @@ export function HomeScreen({
                   {isLocating ? 'Finding your location…' : locationLabel}
                 </Text>
                 {isLocating && (
-                  <ActivityIndicator color={colors.white} size="small" />
+                  <CircleLoader size={22} accessibilityLabel="Finding your location" />
                 )}
               </View>
             </View>
 
             <View style={styles.headerActions}>
-              <Pressable
-                accessibilityLabel="Notifications"
-                accessibilityRole="button"
-                onPress={() => setIsNotificationSheetVisible(true)}
-                style={({ pressed }) => [
-                  styles.notificationButton,
-                  pressed && styles.controlPressed,
-                ]}
-              >
-                <AppIcon color={colors.white} name="notification" size={22} />
-                {unreadNotificationCount > 0 && (
-                  <View style={styles.notificationDot} />
-                )}
-              </Pressable>
+              <NotificationButton onPress={() => setIsNotificationSheetVisible(true)} unreadCount={unreadNotificationCount} />
 
               <Pressable
                 accessibilityLabel="Open profile"
@@ -279,24 +260,24 @@ export function HomeScreen({
                   pressed && styles.controlPressed,
                 ]}
               >
-                <Image source={profileImage} style={styles.avatar} />
+                <ProfileAvatar name={profile?.fullName ?? ''} uri={profile?.photoUrl} size={46} />
               </Pressable>
             </View>
           </View>
 
-          <Text style={styles.heroTitle}>Find your next car</Text>
         </SafeAreaView>
 
         <View style={styles.sheet}>
           <CarSearchBar value={searchQuery} onChangeText={setSearchQuery} onFilterPress={() => onTabPress?.('discover')} />
 
-          <ScrollView
+          <ScrollView refreshControl={<RentalRefreshControl />} alwaysBounceVertical
             style={styles.bodyScroller}
             contentContainerStyle={styles.bodyContent}
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
           >
-          <View style={styles.sectionHeader}><Text style={styles.sectionTitle}>Brands</Text>{activeBrand && <Pressable onPress={() => setActiveBrand(null)}><Text style={styles.exploreText}>See All</Text></Pressable>}</View>
+<RentalRefreshIndicator />
+          <View style={[styles.sectionHeader, styles.brandsHeader]}><Text style={styles.sectionTitle}>Brands</Text>{activeBrand && <Pressable onPress={() => setActiveBrand(null)}><Text style={styles.exploreText}>See All</Text></Pressable>}</View>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.brandList}>
             {brands.map((brand) => <Pressable key={brand.name} accessibilityRole="button" accessibilityState={{ selected: activeBrand === brand.name }} onPress={() => setActiveBrand(activeBrand === brand.name ? null : brand.name)} style={styles.brandItem}>
               <View style={[styles.brandCircle, activeBrand === brand.name && styles.brandCircleActive]}><Image source={brand.image} resizeMode="contain" style={styles.brandImage} /></View>
@@ -325,7 +306,7 @@ export function HomeScreen({
             <Pressable accessibilityRole="button" onPress={() => onTabPress?.('activity')}><Text style={styles.exploreText}>See all</Text></Pressable>
           </View>
           {homeRentals.length ? <View style={styles.activityList}>{homeRentals.map((rental) => <Pressable key={rental.id} accessibilityRole="button" accessibilityLabel={`View ${rental.vehicle.brand} ${rental.vehicle.model} rental details`} onPress={() => onOpenRental?.(rental)} style={({ pressed }) => [styles.activityCard, pressed && styles.controlPressed]}>
-            <Image source={rental.vehicle.image} resizeMode="contain" style={styles.activityImage} />
+            <CarCardImage source={rental.vehicle.image} style={{ width: 112, height: 88, marginVertical: 0, marginRight: 10 }} />
             <View style={styles.activityInfo}>
               <View style={styles.activityTopDetails}>
                 <Text numberOfLines={1} style={styles.activityName}>{rental.vehicle.brand} {rental.vehicle.model}</Text>
@@ -346,10 +327,12 @@ export function HomeScreen({
 
       <NotificationSheet
         notifications={notifications}
-        onClearAll={() => onClearNotifications?.()}
+        onClearAll={onClearNotifications}
+        statusMessage={notificationStatus}
         onClose={() => setIsNotificationSheetVisible(false)}
         onMarkAllRead={() => onMarkAllNotificationsRead?.()}
         onNotificationPress={(notification) => {
+          if (onOpenNotification) { setIsNotificationSheetVisible(false); onOpenNotification(notification.id); return; }
           onMarkNotificationRead?.(notification.id);
           if (notification.destination) {
             setIsNotificationSheetVisible(false);
@@ -365,17 +348,17 @@ export function HomeScreen({
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: colors.white,
+    backgroundColor: colors.backgroundLight,
   },
   contentFrame: {
     flex: 1,
-    backgroundColor: colors.primaryDark,
+    backgroundColor: colors.backgroundLight,
   },
   header: {
-    minHeight: 205,
-    backgroundColor: colors.primaryDark,
+    backgroundColor: colors.backgroundLight,
     paddingHorizontal: layout.screenGutter,
-    paddingTop: 28,
+    paddingTop: 10,
+    paddingBottom: 16,
   },
   headerTopRow: {
     flexDirection: 'row',
@@ -387,9 +370,9 @@ const styles = StyleSheet.create({
     marginRight: 16,
   },
   locationCaption: {
-    color: colors.borderGray,
+    color: colors.textSecondary,
     fontFamily: fonts.regular,
-    fontSize: 14,
+    fontSize: 12,
   },
   locationRow: {
     flexDirection: 'row',
@@ -400,10 +383,11 @@ const styles = StyleSheet.create({
   locationIcon: {
     width: 23,
     height: 23,
+    tintColor: colors.primaryBrandBlue,
   },
   locationText: {
     flexShrink: 1,
-    color: colors.white,
+    color: colors.textPrimary,
     fontFamily: fonts.semiBold,
     fontSize: 17,
     fontWeight: '600',
@@ -416,12 +400,10 @@ const styles = StyleSheet.create({
   notificationButton: {
     width: 46,
     height: 46,
-    borderWidth: 1,
-    borderColor: '#94A3B8',
     borderRadius: 23,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#283449',
+    backgroundColor: colors.white,
   },
   notificationDot: {
     position: 'absolute',
@@ -430,7 +412,7 @@ const styles = StyleSheet.create({
     width: 7,
     height: 7,
     borderWidth: 1,
-    borderColor: '#283449',
+    borderColor: colors.white,
     borderRadius: 4,
     backgroundColor: colors.error,
   },
@@ -450,21 +432,11 @@ const styles = StyleSheet.create({
     opacity: 0.72,
     transform: [{ scale: 0.96 }],
   },
-  heroTitle: {
-    color: colors.white,
-    fontFamily: fonts.bold,
-    fontSize: 29,
-    fontWeight: '700',
-    lineHeight: 36,
-    marginTop: 29,
-  },
   sheet: {
     flex: 1,
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    backgroundColor: colors.white,
+    backgroundColor: colors.backgroundLight,
     paddingHorizontal: layout.screenGutter,
-    paddingTop: 34,
+    paddingTop: 0,
     paddingBottom: 0,
   },
   bodyScroller: { flex: 1, marginHorizontal: -layout.screenGutter, marginTop: 10 },
@@ -490,7 +462,7 @@ const styles = StyleSheet.create({
     },
     shadowOpacity: 0.1,
     shadowRadius: 10,
-    elevation: 4,
+    ...androidShadow(4),
   },
   searchInput: {
     flex: 1,
@@ -513,7 +485,7 @@ const styles = StyleSheet.create({
     },
     shadowOpacity: 0.2,
     shadowRadius: 8,
-    elevation: 4,
+    ...androidShadow(4),
   },
   filterButtonActive: {
     backgroundColor: '#163E80',
@@ -526,19 +498,20 @@ const styles = StyleSheet.create({
     marginTop: 0,
   },
   sectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 28, marginBottom: 16 },
+  brandsHeader: { marginTop: 6, marginBottom: 12 },
   brandList: { gap: 16, paddingBottom: 4 },
   brandItem: { width: 70, alignItems: 'center' },
-  brandCircle: { width: 64, height: 64, borderRadius: 32, backgroundColor: '#F4F6F9', borderWidth: 2, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center' },
-  brandCircleActive: { borderColor: colors.primaryBrandBlue, backgroundColor: '#EDF4FE' },
-  brandImage: { width: 42, height: 42 },
-  brandName: { color: colors.textPrimary, fontFamily: fonts.medium, fontSize: 13, marginTop: 7 },
+  brandCircle: { width: 64, height: 64, borderRadius: 32, backgroundColor: colors.borderGray, borderWidth: 2, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center' },
+  brandCircleActive: { borderColor: colors.primaryBrandBlue, backgroundColor: '#DCE6FA' },
+  brandImage: { width: 52, height: 52 },
+  brandName: { color: colors.textSecondary, fontFamily: fonts.medium, fontSize: 13, marginTop: 7 },
   serviceList: { gap: 16, paddingBottom: 8 },
   serviceItem: { width: 96, alignItems: 'center' },
   serviceCircle: { width: 68, height: 68, borderRadius: 34, backgroundColor: '#F4F6F9', alignItems: 'center', justifyContent: 'center' },
   serviceImage: { width: 45, height: 45 },
   serviceName: { color: colors.textPrimary, fontFamily: fonts.medium, fontSize: 13, marginTop: 8, textAlign: 'center' },
   activityList: { gap: 14, paddingVertical: 4 },
-  activityCard: { minHeight: 112, flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: colors.borderGray, borderRadius: 16, backgroundColor: colors.white, paddingHorizontal: 10, shadowColor: colors.primaryDark, shadowOffset: { width: 0, height: 3 }, shadowOpacity: 0.06, shadowRadius: 8, elevation: 2 },
+  activityCard: { minHeight: 112, flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: colors.borderGray, borderRadius: 16, backgroundColor: colors.white, paddingHorizontal: 10, shadowColor: colors.primaryDark, shadowOffset: { width: 0, height: 3 }, shadowOpacity: 0.06, shadowRadius: 8, ...androidShadow(2) },
   activityImage: { width: 100, height: 80, marginRight: 10 },
   activityInfo: { flex: 1, justifyContent: 'space-between', alignSelf: 'stretch', paddingVertical: 19 },
   activityTopDetails: { gap: 7 },
@@ -548,10 +521,10 @@ const styles = StyleSheet.create({
   activityCanceled: { color: colors.textSecondary },
   activityAction: { alignItems: 'center', gap: 2, marginLeft: 5 },
   activityActionText: { color: colors.primaryBrandBlue, fontFamily: fonts.medium, fontSize: 12 },
-  activityEmpty: { minHeight: 90, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.borderGray, borderRadius: 16 },
+  activityEmpty: { minHeight: 90, alignItems: 'center', justifyContent: 'center' },
   carScroller: { marginHorizontal: -layout.screenGutter },
   carList: { gap: 16, paddingTop: 14, paddingBottom: 24, paddingHorizontal: layout.screenGutter + 16 },
-  carCard: { width: 210, height: 245, borderRadius: 17, backgroundColor: colors.white, paddingTop: 16, paddingHorizontal: 14, shadowColor: '#1A2540', shadowOffset: { width: 0, height: 7 }, shadowOpacity: 0.14, shadowRadius: 13, elevation: 6 },
+  carCard: { width: 210, height: 245, borderRadius: 17, backgroundColor: colors.white, paddingTop: 16, paddingHorizontal: 14, shadowColor: '#1A2540', shadowOffset: { width: 0, height: 7 }, shadowOpacity: 0.14, shadowRadius: 13, ...androidShadow(6) },
   cardBrand: { color: colors.textSecondary, fontFamily: fonts.semiBold, fontSize: 14 },
   cardModel: { color: colors.textPrimary, fontFamily: fonts.medium, fontSize: 13, marginTop: 3 },
   carImage: { position: 'absolute', left: 5, top: 62, width: 200, height: 130 },

@@ -13,7 +13,7 @@ export const colors = {
   error: '#EF4444',
   luxuryAccent: '#C8A96B',
   trackingGlow: '#93C5FD',
-  orange: '#f38f48',
+  orange: '#ef701b',
 } as const;
 
 export type ColorName = keyof typeof colors;

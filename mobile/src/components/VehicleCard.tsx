@@ -1,9 +1,11 @@
+import { androidShadow } from '../theme/androidShadow';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { colors, fonts, moneyText } from '../theme';
 import type { Vehicle } from '../types/map';
 import { LocationIcon } from './LocationIcon';
+import { CarCardImage } from './CarCardImage';
 
 type VehicleCardProps = {
   favorite?: boolean;
@@ -44,11 +46,7 @@ export function VehicleCard({
             : styles.featuredImageContainer
         }
       >
-        <Image
-          resizeMode="cover"
-          source={vehicle.image}
-          style={styles.image}
-        />
+        <CarCardImage source={vehicle.image} style={{ height: '100%', marginVertical: 0 }} />
 
         {!isRecommended && (
           <Pressable
@@ -87,7 +85,7 @@ export function VehicleCard({
           </Text>
           <View style={styles.rating}>
             <Ionicons color={colors.warning} name="star" size={14} />
-            <Text style={styles.ratingText}>{vehicle.rating.toFixed(1)}</Text>
+            <Text style={styles.ratingText}>{(vehicle.rating ?? 0).toFixed(1)}</Text>
           </View>
         </View>
 
@@ -134,7 +132,7 @@ const styles = StyleSheet.create({
     },
     shadowOpacity: 0.11,
     shadowRadius: 10,
-    elevation: 5,
+    ...androidShadow(5),
   },
   featuredCard: {
     width: 198,
@@ -151,7 +149,7 @@ const styles = StyleSheet.create({
     shadowColor: colors.primaryBrandBlue,
     shadowOpacity: 0.24,
     shadowRadius: 13,
-    elevation: 8,
+    ...androidShadow(8),
   },
   featuredImageContainer: {
     height: 154,
@@ -190,7 +188,7 @@ const styles = StyleSheet.create({
     },
     shadowOpacity: 0.12,
     shadowRadius: 4,
-    elevation: 2,
+    ...androidShadow(2),
   },
   favoritePressed: {
     opacity: 0.7,

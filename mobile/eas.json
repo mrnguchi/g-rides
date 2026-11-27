@@ -7,7 +7,11 @@
       "android": { "buildType": "apk" }
     },
     "preview": {
+      "environment": "preview",
       "distribution": "internal",
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://urging-obsessed-smashing.ngrok-free.dev/api/v1"
+      },
       "android": { "buildType": "apk" }
     },
     "production": {}

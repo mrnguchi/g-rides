@@ -3,12 +3,18 @@
     "name": "G-Rides",
     "slug": "g-rides",
     "version": "1.0.0",
+    "icon": "./assets/branding/app-icon.png",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true
     },
     "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/branding/app-icon.png",
+        "monochromeImage": "./assets/branding/monochrome-icon.png",
+        "backgroundColor": "#FFFFFF"
+      },
       "predictiveBackGestureEnabled": false,
       "permissions": [
         "android.permission.ACCESS_COARSE_LOCATION",
@@ -25,7 +31,7 @@
         {
           "backgroundColor": "#0F172A",
           "image": "./assets/images/logo.png",
-          "imageWidth": 165,
+          "imageWidth": 240,
           "resizeMode": "contain"
         }
       ],
@@ -49,6 +55,8 @@
       [
         "expo-notifications",
         {
+          "icon": "./assets/branding/notification-icon.png",
+          "color": "#3559E0",
           "defaultChannel": "default"
         }
       ]

@@ -15,9 +15,11 @@ export function useRentalConversations(userId: string | undefined, records: Rent
   recordsRef.current = records;
   const generation = useRef(0);
   const inFlight = useRef<Promise<void> | undefined>(undefined);
-  const refresh = useCallback(() => {
+  const lastSuccess = useRef(0);
+  const refresh = useCallback((force = true) => {
     if (!userId) return Promise.resolve();
     if (inFlight.current) return inFlight.current;
+    if (!force && Date.now() - lastSuccess.current < 60000) return Promise.resolve();
     const current = generation.current;
     setLoading(true);
     const task = (async () => {
@@ -47,7 +49,7 @@ export function useRentalConversations(userId: string | undefined, records: Rent
             messages: [{ id: preview.id, sender: preview.senderId === userId ? 'me' : 'other', text: preview.text, sentAt: preview.sentAt }],
           });
         }
-        if (current === generation.current) { setState({userId,items}); setError(''); }
+        if (current === generation.current) { setState({userId,items}); setError(''); lastSuccess.current = Date.now(); }
       } catch {
         if (current === generation.current) setError('Could not load conversations. Pull down to retry.');
       } finally {
@@ -60,10 +62,11 @@ export function useRentalConversations(userId: string | undefined, records: Rent
   useEffect(() => {
     generation.current++;
     inFlight.current = undefined;
+    lastSuccess.current = 0;
     setState({userId,items:[]}); setError(''); setLoading(false);
     void refresh();
-    const timer = setInterval(() => { if (AppState.currentState === 'active') void refresh(); }, 30000);
-    const listener = AppState.addEventListener('change', value => { if (value === 'active') void refresh(); });
+    const timer = setInterval(() => { if (AppState.currentState === 'active') void refresh(false); }, 60000);
+    const listener = AppState.addEventListener('change', value => { if (value === 'active') void refresh(false); });
     return () => { generation.current++; clearInterval(timer); listener.remove(); };
   }, [userId,refresh]);
   return { conversations: state.userId === userId ? state.items : [], error, loading, refresh };
